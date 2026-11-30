@@ -195,9 +195,9 @@ html,body{margin:0;padding:0}
         </div>
         <div class="rq ed-only" id="rqBox">
           <div class="rq-in">
-            <label for="rqTxt"><b>Tulis aturan dengan kalimat biasa</b><span class="mini">Claude menerjemahkannya menjadi baris aturan di bawah.</span></label>
+            <label for="rqTxt"><b>Tulis aturan dengan kalimat biasa</b><span class="mini">Claude langsung menerjemahkannya menjadi baris aturan di bawah dan menyimpannya ke Google Sheet — tanpa menunggu.</span></label>
             <textarea id="rqTxt" rows="3" placeholder="Contoh: Semua PO PP1 dikerjakan 2 shift plus Sabtu. Item packing Banded efisiensinya 85%. PO 10002104408 pakai 25 orang dan setup 1 jam per item."></textarea>
-            <div class="toolbar" style="justify-content:space-between"><span class="mini">Sebut siapa (customer, PO, item, packing, program, urutan antrean) dan apa yang diatur (pola kerja, MP, efisiensi, setup). Boleh beberapa aturan sekaligus.</span><button type="button" class="btn pri" id="rqGo">Kirim permintaan</button></div>
+            <div class="toolbar" style="justify-content:space-between"><span class="mini">Sebut siapa (customer, PO, item, packing, program, urutan antrean) dan apa yang diatur (pola kerja, MP, efisiensi, setup). Boleh beberapa aturan sekaligus.</span><button type="button" class="btn pri" id="rqGo">Terapkan aturan</button></div>
           </div>
           <div class="tw" style="max-height:260px"><table id="rqTbl"></table></div>
         </div>
@@ -866,14 +866,123 @@ function renderRQ(){
   const L=(D.ruleReqs||[]).slice().reverse(), P=PEND_RQ.filter(p=>!L.some(r=>r.id===p.id));
   const st=s=>s==='Diterjemahkan'?'ok':s==='Perlu klarifikasi'?'warn':s==='Ditolak'?'late':'info';
   $('rqTbl').innerHTML=`<thead><tr><th>Waktu</th><th>Oleh</th><th>Permintaan</th><th>Status</th><th>Hasil / catatan</th></tr></thead><tbody>`+
-   (P.map(p=>`<tr class="le-pend"><td class="num" style="font-size:12px">baru</td><td>${esc(p.by||'Anda')}</td><td style="white-space:normal">${esc(p.teks)}</td><td><span class="pill warn">menunggu sinkron</span></td><td></td></tr>`).join('')+
+   (P.map(p=>`<tr class="le-pend"><td class="num" style="font-size:12px">baru</td><td>${esc(p.by||'Anda')}</td><td style="white-space:normal">${esc(p.teks)}</td><td>${p.st?`<span class="pill ${p.st==='Diterjemahkan'?'ok':'warn'}">${esc(p.st)}</span><div class="mini">sudah dipakai di simulasi Anda; ditulis ke Sheet saat sinkron</div>`:'<span class="pill warn">menunggu sinkron</span>'}</td><td></td></tr>`).join('')+
     L.map(r=>`<tr><td class="num" style="font-size:12px">${r.at?fDT(parseDT(r.at)):'–'}</td><td style="white-space:normal">${esc(r.by.replace(/^Dashboard Claude · /,''))}</td><td style="white-space:normal">${esc(r.teks)}</td><td><span class="pill ${st(r.status)}">${esc(r.status)}</span></td><td style="white-space:normal" class="mini">${esc(r.hasil)}</td></tr>`).join('')
     ||'<tr><td colspan="5" class="empty">Belum ada permintaan.</td></tr>')+'</tbody>';
 }
+/* Aturan dari kalimat: diterjemahkan langsung oleh Claude di dashboard (tanpa status "Menunggu")
+   bila yang menulis pemilik atau editor. Pemilik menulis langsung ke Sheet; editor yang punya akses Sheet
+   (konektor Google Sheets + proteksi "Dashboard editor") juga langsung; editor tanpa akses lewat antrean sinkron. */
+let SAMPLE=null, ED_DIRECT=null;
+const RULE_EMPTY=()=>({aktif:false,nama:'',lini:'',cust:'',po:'',item:'',packing:'',program:'',dari:null,sd:null,pola:'',mp:null,eff:null,setup:null});
+const ruleUsed=r=>!!(r&&(r.aktif||r.nama||r.lini||r.cust||r.po||r.item||r.packing||r.program||!blank(r.dari)||!blank(r.sd)||r.pola||!blank(r.mp)||!blank(r.eff)||!blank(r.setup)));
+function ruleText(r,i){
+  const f=[r.lini&&'lini '+r.lini,r.cust&&'customer '+r.cust,r.po&&'PO '+r.po,r.item&&'item '+r.item,r.packing&&'packing '+r.packing,r.program&&'program ~'+r.program,
+    (!blank(r.dari)||!blank(r.sd))&&('antrean '+(blank(r.dari)?1:r.dari)+'–'+(blank(r.sd)?'akhir':r.sd))].filter(Boolean).join(', ')||'semua baris';
+  const h=[r.pola&&'pola '+r.pola,!blank(r.mp)&&'MP '+r.mp,!blank(r.eff)&&'eff '+Math.round(r.eff*100)+'%',!blank(r.setup)&&'setup '+r.setup+' jam'].filter(Boolean).join(', ');
+  return `#${i+1} ${r.nama?'"'+r.nama+'" ':''}(${f}) → ${h}`;
+}
+function cleanRule(x,polaNames){
+  const t=v=>v==null?'':String(v).trim(), n=v=>{ if(v===''||v==null) return null; const k=+String(v).replace(',','.').replace('%',''); return isFinite(k)?k:null; };
+  const r=RULE_EMPTY(); r.aktif=x.aktif!==false; ['nama','lini','cust','po','item','packing','program'].forEach(k=>r[k]=t(x[k]));
+  r.dari=n(x.dari); r.sd=n(x.sd); if(r.dari!=null) r.dari=Math.max(1,Math.round(r.dari)); if(r.sd!=null) r.sd=Math.max(1,Math.round(r.sd));
+  r.pola=t(x.pola); if(r.pola){ const m=polaNames.find(p=>p.toLowerCase()===r.pola.toLowerCase()); if(!m) throw new Error('Pola kerja "'+r.pola+'" tidak ada di Parameter.'); r.pola=m; }
+  r.mp=n(x.mp); if(r.mp!=null&&!(r.mp>0)) throw new Error('MP harus lebih dari 0.');
+  r.eff=n(x.eff); if(r.eff!=null){ if(r.eff>1.5) r.eff=r.eff/100; if(!(r.eff>0&&r.eff<=1.5)) throw new Error('Efisiensi tidak wajar.'); }
+  r.setup=n(x.setup); if(r.setup!=null&&r.setup<0) throw new Error('Setup tidak boleh negatif.');
+  if(!r.pola&&r.mp==null&&r.eff==null&&r.setup==null) throw new Error('Aturan tanpa nilai yang dipasang (pola/MP/efisiensi/setup).');
+  return r;
+}
+// ops: [{ganti:no|null, rule}] → menulis ke salinan rules, mengembalikan indeks yang dipakai
+function applyRuleOps(rules,ops){
+  const out=rules.slice(0,30).map(r=>Object.assign(RULE_EMPTY(),r||{})); while(out.length<30) out.push(RULE_EMPTY());
+  const used=[];
+  ops.forEach(o=>{ let i=(o.ganti>=1&&o.ganti<=30)?o.ganti-1:-1;
+    if(i<0){ let last=-1; out.forEach((r,k)=>{ if(ruleUsed(r)) last=k; }); i=last+1; }
+    if(i>=30) throw new Error('Tabel aturan penuh (maks 30). Kosongkan aturan yang tidak dipakai dulu.');
+    out[i]=Object.assign(RULE_EMPTY(),o.rule); used.push(i); });
+  return {rules:out,used};
+}
+async function translateRule(teks){
+  const sim=simulate(withMaster(ST)), uniq=a=>[...new Set(a.filter(Boolean))].sort();
+  const Q=ST.queue, polaNames=ST.pola.map(p=>p.name);
+  const cur=ST.rules.map((r,i)=>ruleUsed(r)?{no:i+1,...r}:null).filter(Boolean);
+  const qtxt=sim.rows.map(r=>[r.no,r.q.lini,r.q.po,r.q.item,r.q.cust,r.q.packing,r.q.program,r.q.sw||'',fDT(r.start),fDT(r.end),r.mp].join(' | ')).join('\n');
+  const prompt=`Anda menerjemahkan permintaan PPIC (bahasa Indonesia) menjadi baris "Aturan kelompok" untuk jadwal produksi folding.
+Tanggal hari ini: ${fD(Date.now())}.
+
+SKEMA satu aturan (semua filter opsional; kosong = semua baris; beberapa nilai dipisah koma, harus persis seperti data):
+- nama: nama pendek aturan
+- lini, cust, po, item, packing: filter daftar (cocok persis)
+- program: filter teks yang terkandung dalam nama program
+- dari, sd: nomor urut antrean (1 = paling atas), batas bawah/atas inklusif. Tidak ada filter tanggal; permintaan berbasis tanggal diterjemahkan menjadi nomor antrean memakai kolom Mulai pada antrean saat ini (baris yang MULAI setelah tanggal tsb).
+- pola: salah satu dari: ${polaNames.join(' ; ')}
+- mp (orang), eff (pecahan, 0.85 = 85%), setup (jam per baris)
+Bila beberapa aturan cocok untuk satu baris, aturan dengan nomor paling bawah yang dipakai. Default bila tidak ada aturan: pola ${ST.params.kondisi}, MP ${ST.params.mp}, efisiensi ${Math.round(ST.params.eff*100)}%, setup 0.
+"ganti": isi nomor aturan yang ada bila permintaan jelas mengubah aturan itu; selain itu null (ditambahkan di bawah).
+
+ATURAN SAAT INI: ${cur.length?JSON.stringify(cur):'(belum ada)'}
+NILAI YANG ADA — lini: ${uniq(Q.map(q=>q.lini)).join(', ')}
+customer: ${uniq(Q.map(q=>q.cust)).join(', ')}
+packing: ${uniq(Q.map(q=>q.packing)).join(', ')}
+program: ${uniq(Q.map(q=>q.program)).join(', ')}
+
+ANTREAN SAAT INI (no | lini | PO | item | customer | packing | program | SW | mulai | selesai | MP):
+${qtxt}
+
+PERMINTAAN: """${teks}"""
+
+Jawab HANYA JSON tanpa teks lain:
+{"aturan":[{"ganti":null,"nama":"","lini":"","cust":"","po":"","item":"","packing":"","program":"","dari":null,"sd":null,"pola":"","mp":null,"eff":null,"setup":null}],"ringkasan":"penjelasan singkat bahasa Indonesia apa yang dipasang, termasuk nomor antrean yang dipakai bila dari tanggal","klarifikasi":""}
+Bila permintaan tidak bisa diterjemahkan dengan aman (tidak jelas, atau di luar skema), kosongkan "aturan" dan tulis pertanyaannya di "klarifikasi".`;
+  const res=await SAMPLE(prompt,{modelTier:'default',cache:false});
+  const txt=String(res&&res.text||''), a=txt.indexOf('{'), b=txt.lastIndexOf('}');
+  if(a<0||b<a) throw new Error('Jawaban penerjemah tidak terbaca. Coba tulis ulang kalimatnya.');
+  const j=JSON.parse(txt.slice(a,b+1));
+  const ops=(Array.isArray(j.aturan)?j.aturan:[]).map(x=>({ganti:+x.ganti||null,rule:cleanRule(x,polaNames)}));
+  return {ops,ringkasan:String(j.ringkasan||'').trim(),klarifikasi:String(j.klarifikasi||'').trim()};
+}
+async function editorDirect(){
+  if(ROLE!=='editor') return false; if(ED_DIRECT!==null) return ED_DIRECT;
+  try{ if(!MCP) MCP=await ((window.claude&&window.claude.use)?window.claude.use('mcp').catch(()=>null):null);
+    if(!MCP){ ED_DIRECT=false; return false; }
+    await readSheet(); ED_DIRECT=CAN_EDIT===true; }catch(e){ ED_DIRECT=false; }
+  CAN_EDIT=canEditUI(); return ED_DIRECT;
+}
+function applyRulesLocal(p){
+  const a=applyRuleOps(ORIG.rules,p.ops); ORIG.rules=a.rules;
+  const b=applyRuleOps(ST.rules,p.ops); ST.rules=b.rules;
+  D.ruleReqs=(D.ruleReqs||[]).concat([{at:isoDT(Date.now()),by:p.whoLocal||'Anda',teks:p.teks,status:p.status,hasil:p.hasil,id:p.id}]);
+  try{ BASE=simulate(withMaster(ORIG)); }catch(e){}
+  update();
+}
 async function sendRQ(){
-  const teks=$('rqTxt').value.trim(); if(teks.length<8){ toast('Tulis permintaannya dulu, minimal satu kalimat.',true); return; }
-  const id='rq'+Date.now().toString(36), direct=ROLE==='owner'&&LIVE;
-  if(await submit('rulereq',{teks,id},'Permintaan aturan: '+teks.slice(0,120),'Permintaan aturan terkirim.')){ $('rqTxt').value=''; if(!direct){ PEND_RQ.push({id,teks}); renderRQ(); } }
+  const teks=$('rqTxt').value.trim(); if(teks.length<8){ toast('Tulis aturannya dulu, minimal satu kalimat.',true); return; }
+  const id='rq'+Date.now().toString(36);
+  if(!SAMPLE||!canEditUI()){ // penerjemah tidak tersedia di tampilan ini → cara lama (diproses Claude kemudian)
+    const direct=ROLE==='owner'&&LIVE;
+    if(await submit('rulereq',{teks,id},'Permintaan aturan: '+teks.slice(0,120),'Permintaan aturan terkirim.')){ $('rqTxt').value=''; if(!direct){ PEND_RQ.push({id,teks}); renderRQ(); } }
+    return;
+  }
+  const btn=$('rqGo'); btn.disabled=true; busy(true,'Claude menerjemahkan aturan…');
+  let tr; try{ tr=await translateRule(teks); }
+  catch(e){ busy(false); btn.disabled=false;
+    if(e&&e.code==='not_granted'){ SAMPLE=null; toast('Izin penerjemah ditolak. Permintaan dikirim dengan cara lama.',true); return sendRQ(); }
+    toast('Gagal menerjemahkan: '+((e&&e.message)||e),true); return; }
+  const status=tr.ops.length?'Diterjemahkan':'Perlu klarifikasi';
+  const base=applyRuleOps(ST.rules,tr.ops);
+  const hasil=tr.ops.length?base.used.map(i=>ruleText(base.rules[i],i)).join(' · ')+(tr.ringkasan?' — '+tr.ringkasan:''):tr.klarifikasi||'Permintaan belum bisa diterjemahkan.';
+  const p={teks,id,ops:tr.ops,status,hasil:hasil.slice(0,1500)};
+  try{
+    if(ROLE==='owner'&&LIVE){ busy(true,'Menyimpan aturan ke Google Sheet…'); await APPLY.rules(p,'Pemilik dashboard'); await load(); }
+    else if(await editorDirect()){ busy(true,'Menyimpan aturan ke Google Sheet…'); const who=await whoName(MYID); await APPLY.rules(p,who); applyRulesLocal(Object.assign({whoLocal:who},p)); }
+    else { if(!DB) throw new Error('Penyimpanan dashboard tidak tersedia di tampilan ini.');
+      await DB.collection('queue').add({type:'rules',payload:JSON.stringify(p),summary:'Aturan: '+teks.slice(0,120),by:MYID||'',at:Date.now(),status:'pending'});
+      applyRulesLocal(Object.assign({whoLocal:'Anda'},p)); }
+    $('rqTxt').value='';
+    toast(status==='Diterjemahkan'?'Aturan diterapkan: '+base.used.map(i=>'#'+(i+1)).join(', ')+'.':'Perlu klarifikasi: '+tr.klarifikasi, status!=='Diterjemahkan');
+  }catch(e){ const [t,x]=e.code==='stale'?['Data berubah',e.message]:errText(e); toast(t+': '+x,true); }
+  busy(false); btn.disabled=false;
 }
 $('rqGo').onclick=sendRQ;
 
@@ -1585,11 +1694,11 @@ function startQLog(){
   QLOG=DB.collection('queue').orderBy('at','desc').limit(15).onSnapshot(async s=>{
     const rows=s.docs.map(d=>({id:d.id,...d.data()}));
     const pj=ty=>rows.filter(r=>r.type===ty&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload); }catch(e){ return null; } }).filter(Boolean);
-    PEND_PO=pj('editpo').map(p=>p.before.po); PEND_RQ=pj('rulereq'); PEND_AL=pj('alokasi').map(p=>p.item); if(D){ renderPO(); renderTBA(); }
+    PEND_PO=pj('editpo').map(p=>p.before.po); PEND_RQ=pj('rulereq').concat(pj('rules').map(p=>({id:p.id,teks:p.teks,st:p.status}))); PEND_AL=pj('alokasi').map(p=>p.item); if(D){ renderPO(); renderTBA(); }
     PEND_EDITS=rows.filter(r=>r.type==='editlog'&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload).row; }catch(e){ return null; } }).filter(Boolean); if(D) renderLogs();
     const names={}; if(USER){ try{ const ids=[...new Set(rows.map(r=>r.by).filter(Boolean))]; const ps=ids.length?await USER.profiles(ids):{}; ids.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'Editor'); }catch(e){} }
     const st={pending:'<span class="pill warn">Menunggu sinkron</span>',done:'<span class="pill ok">Masuk Sheet</span>',error:'<span class="pill late">Gagal</span>'};
-    const tp={output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
+    const tp={output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
     $('qLog').innerHTML=`<thead><tr><th>Dikirim</th><th>Oleh</th><th>Jenis</th><th>Isi</th><th>Status</th>${ROLE==='owner'?'<th></th>':''}</tr></thead><tbody>`+
       (rows.map(r=>`<tr><td class="num" style="font-size:12px">${fDT(r.at)}</td><td>${esc(names[r.by]||'Editor')}</td><td>${tp[r.type]||esc(r.type)}</td><td style="white-space:normal;max-width:420px">${esc(r.summary||'')}${r.msg?`<div class="src" style="color:var(--late)">${esc(r.msg)}</div>`:''}</td><td>${st[r.status]||esc(r.status)}</td>${ROLE==='owner'?`<td>${r.status==='error'?`<button type="button" class="btn sm" data-retry="${esc(r.id)}">Ulangi</button>`:''}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="empty">Belum ada pengajuan.</td></tr>`)+'</tbody>';
     $('qLog').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{ try{ await DB.collection('queue').doc(b.dataset.retry).update({status:'pending',msg:''}); }catch(e){ toast('Gagal mengulang: '+e.message,true); } });
@@ -1718,6 +1827,16 @@ const APPLY={
     await readSheet(); const sid=IDS['Permintaan_Aturan'];
     if(sid==null) throw Object.assign(new Error('Sheet Permintaan_Aturan belum ada.'),{code:'stale'});
     await write([{appendCells:{sheetId:sid,rows:[{values:[cv({date:Date.now()}),cv(who||'-'),cv(p.teks),cv('Menunggu'),cv(''),cv(p.id)]}],fields:'userEnteredValue'}},logReq('Permintaan aturan',1,p.teks.slice(0,300),who)]);
+  },
+  async rules(p,who){
+    const fresh=await readSheet(); const sid=IDS['Permintaan_Aturan'];
+    if(sid==null) throw Object.assign(new Error('Sheet Permintaan_Aturan belum ada.'),{code:'stale'});
+    const {rules,used}=applyRuleOps(fresh.rules,p.ops||[]), reqs=[];
+    used.forEach(i=>{ const r=rules[i]; reqs.push(upd('Aturan_Jadwal',5+i,2,[[!!r.aktif,r.nama||'',r.lini||'',r.cust||'',r.po||'',r.item||'',r.packing||'',r.program||'',
+      blank(r.dari)?'':+r.dari,blank(r.sd)?'':+r.sd,r.pola||'',blank(r.mp)?'':+r.mp,blank(r.eff)?'':+r.eff,blank(r.setup)?'':+r.setup]])); });
+    reqs.push({appendCells:{sheetId:sid,rows:[{values:[cv({date:Date.now()}),cv(who||'-'),cv(p.teks),cv(p.status||'Diterjemahkan'),cv(p.hasil||''),cv(p.id)]}],fields:'userEnteredValue'}});
+    reqs.push(logReq('Aturan dari kalimat',used.length,(p.teks+' → '+(p.hasil||'')).slice(0,500),who));
+    await write(reqs);
   },
   async orderbatch(list,who){ for(const o of list) await APPLY.order(o,who); },
   async order(o,who){
@@ -2054,6 +2173,7 @@ addEventListener('scroll',()=>{ let cur=secs[0]; secs.forEach(a=>{ const s=docum
   [DB,USER]=await Promise.all([use('db'),use('user')]);
   await resolveRole();
   if(ROLE==='owner') MCP=await use('mcp');
+  if(ROLE==='owner'||ROLE==='editor') SAMPLE=await use('sample');
   await load();
 })();
 </script>

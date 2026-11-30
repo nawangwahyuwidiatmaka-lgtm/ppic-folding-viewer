@@ -3,13 +3,15 @@ t=open('template.html').read(); c=open('extra.css').read()
 pp1=open('/home/claude/work/pp1/style.css').read()
 base=t.replace('/*__PP1CSS__*/',pp1).replace('/*__EXTRACSS__*/',c).replace('__LOGO__',open('/home/claude/work/pp1/logo.txt').read())
 open('control-board.html','w').write(base)
-s=json.load(open('snapshot2.json'))
-for i,l in enumerate(s['logs']): l['row']=600-i
-s['ruleReqs']=[]
-s['masterMap']=None
-snap=json.dumps(s); i=base.index('<script>',base.index('</style>'))
-for role in ['viewer','editor','owner']:
-    open(f'test_{role}.html','w').write(base[:i]+f'<script>window.__TEST_SNAPSHOT={snap};window.__TEST_ROLE="{role}";</script>\n'+base[i:])
+import os as _os
+if _os.path.exists('snapshot2.json'):  # snapshot uji opsional (tidak disimpan di repo)
+    s=json.load(open('snapshot2.json'))
+    for i,l in enumerate(s['logs']): l['row']=600-i
+    s['ruleReqs']=[]
+    s['masterMap']=None
+    snap=json.dumps(s); i=base.index('<script>',base.index('</style>'))
+    for role in ['viewer','editor','owner']:
+        open(f'test_{role}.html','w').write(base[:i]+f'<script>window.__TEST_SNAPSHOT={snap};window.__TEST_ROLE="{role}";</script>\n'+base[i:])
 print(len(base)//1024,'KB')
 
 # ---- situs viewer (Vercel) ----
