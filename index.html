@@ -2632,7 +2632,7 @@ function impParse(wb){
     if(hdr<0){ skipped.push(name); return; }
     let prog=name; for(let i=0;i<hdr;i++){ const r=rows[i]||[]; if(String(r[0]??'').trim()==='Program'&&r[1]) prog=String(r[1]).trim(); }
     const H=rows[hdr]||[], SWr=rows[hdr+1]||[];
-    for(let j=pc+1;j<H.length;j++){ let po=H[j]; po=typeof po==='number'?String(Math.round(po)):String(po??'').replace(/\.0+$/,'').replace(/\s/g,''); if(!/^\d{8,}$/.test(po)) continue;
+    for(let j=pc+1;j<H.length;j++){ let po=H[j]; po=typeof po==='number'?String(Math.round(po)):String(po??'').replace(/\.0+$/,'').replace(/\s/g,''); if(!/^\d{8,}$/.test(po)&&!/^TBA[_\-][\w\-]+$/i.test(po)) continue;
       const sw=impSW(SWr[j]);
       for(let i=hdr+5;i<rows.length;i++){ const r=rows[i]||[]; const d=String(r[3]??'').trim(); if(!/^\d{3}-\d{2}-\d{4}$/.test(d)) continue;
         const q=typeof r[j]==='number'?r[j]:parseFloat(String(r[j]??'').replace(/[^0-9.]/g,'')); if(q>0) lines.push({sheet:name,program:prog,po,item:d,qty:Math.round(q),cp:typeof r[10]==='number'?r[10]:+r[10]||null,sw,desc:String(r[5]??'')}); } } });
@@ -2656,7 +2656,7 @@ function renderImp(){
   if(!D) return; const sel=impSelected();
   const cut=isoDate(addDays(Date.now(),-14)), allP=IMP?Object.values(IMP.pos).sort((a,b)=>String(b.sw).localeCompare(String(a.sw))):[], recent=allP.filter(p=>!p.sw||p.sw>=cut||sel.includes(p.po)), shown=IMP&&IMP.showAll?allP:recent;
   $('impPOs').innerHTML=IMP?`<span class="mini">${IMP.showAll?'Semua PO di file':'PO dengan SW mulai 2 minggu lalu'} (${shown.length} dari ${allP.length}), klik untuk memilih:</span>`+shown.map(p=>{ const inS=D.recap.some(r=>r.po===p.po);
-    return `<button type="button" class="chip ${sel.includes(p.po)?'on':''} ${inS?'had':''}" data-ip="${p.po}" title="${[...p.progs].join(', ')}">${p.po}<small>SW ${p.sw?fD(parseDT(p.sw)):'?'} · ${p.n} item${inS?' · sudah di Sheet':''}</small></button>`; }).join('')+(allP.length>recent.length?`<button type="button" class="btn sm" id="impAll">${IMP.showAll?'Sembunyikan PO lama':'Tampilkan semua PO'}</button>`:''):'';
+    return `<button type="button" class="chip ${sel.includes(p.po)?'on':''} ${inS?'had':''}" data-ip="${p.po}" title="${[...p.progs].join(', ')}">${p.po}<small>${/^TBA/i.test(p.po)?'forecast · ':''}SW ${p.sw?fD(parseDT(p.sw)):'?'} · ${p.n} item${inS?' · sudah di Sheet':''}</small></button>`; }).join('')+(allP.length>recent.length?`<button type="button" class="btn sm" id="impAll">${IMP.showAll?'Sembunyikan PO lama':'Tampilkan semua PO'}</button>`:''):'';
   if($('impAll')) $('impAll').onclick=()=>{ IMP.showAll=!IMP.showAll; renderImp(); };
   $('impPOs').querySelectorAll('[data-ip]').forEach(b=>b.onclick=()=>{ const s=impSelected(), po=b.dataset.ip; $('impPO').value=(s.includes(po)?s.filter(x=>x!==po):[...s,po]).join(', '); renderImp(); });
   const R=impRows(), miss=sel.filter(p=>IMP&&!IMP.pos[p]);
