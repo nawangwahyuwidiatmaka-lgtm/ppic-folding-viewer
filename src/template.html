@@ -26,7 +26,7 @@ html,body{margin:0;padding:0}
   </div>
   <div class="top-in tabrow">
     <div class="gs" id="gs" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gsQ" type="search" placeholder="Cari PO, item / DPCI, program, customer…" autocomplete="off" aria-label="Cari di dashboard" aria-controls="gsList" aria-expanded="false"><kbd>/</kbd><div class="gs-list" id="gsList" role="listbox" hidden></div></div>
-    <nav class="tabs" id="snav" aria-label="Navigasi bagian"><a href="#ringkasan" class="on">Ringkasan</a><a href="#po">PO &amp; Status</a><a href="#kendala">Kendala</a><a href="#kapasitas">Loading</a><a href="#antrean">Antrean</a><a href="#harga">Harga</a><a href="#tba">TBA</a><a href="#input">Input Output</a><a href="#orderbaru">Order Baru</a><a href="#aturan">Aturan</a></nav>
+    <nav class="tabs" id="snav" aria-label="Navigasi bagian"><a href="#ringkasan" class="on">Ringkasan</a><a href="#po">PO &amp; Status</a><a href="#rekap">Rekap PO</a><a href="#kendala">Kendala</a><a href="#kapasitas">Loading</a><a href="#antrean">Antrean</a><a href="#harga">Harga</a><a href="#tba">TBA</a><a href="#input">Input Output</a><a href="#orderbaru">Order Baru</a><a href="#aturan">Aturan</a></nav>
   </div>
 </header>
 <div class="hero"><div class="hero-in" id="hero"></div></div>
@@ -59,6 +59,15 @@ html,body{margin:0;padding:0}
         </div>
         <div class="po-sum" id="poSum"></div>
         <div class="tw"><table id="poTbl"></table></div>
+      </section>
+
+      <section class="card" id="rekap">
+        <div class="card-h">
+          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><div><h2>Rekap PO untuk produksi</h2><p>Daftar PO per item diurutkan dari SW terdekat, siap dicetak dan dibagikan ke produksi. BLC = sisa yang belum diproduksi.</p></div></div>
+          <div class="toolbar"><select id="rkCust" aria-label="Customer"><option value="">Semua customer</option></select><select id="rkSt" aria-label="Status"><option value="OPEN">Belum closed</option><option value="BP">Belum produksi</option><option value="OP">On progress</option><option value="">Semua (termasuk closed)</option></select><select id="rkGrp" aria-label="Pemisah"><option value="item">Pisah per item</option><option value="sw">Pisah per tanggal SW</option><option value="po">Pisah per PO</option><option value="">Tanpa pemisah</option></select><input id="rkQ" placeholder="Cari PO / item / program" style="width:170px"><label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="rkKd" checked> Catatan kendala</label><button type="button" class="btn pri sm" id="rkPrint">Cetak</button></div>
+        </div>
+        <div class="rk-sum" id="rkSum"></div>
+        <div class="tw rk-wrap" style="max-height:680px"><div class="rk-ph" id="rkHead"></div><table id="rkTbl" class="rk-tbl"></table></div>
       </section>
 
       <section class="card" id="kendala">
@@ -671,7 +680,7 @@ function update(){
   const diffs=diffInfo();
   $('chgCount').textContent=diffs.length?diffs.length+' perubahan':'Sesuai Sheet'; $('chgCount').className='xl'+(diffs.length?' changed':'');
   $('scen').textContent=diffs.length?'Skenario simulasi':'Sesuai Sheet'; $('liveDot').className='live'+(diffs.length?' chg':'');
-  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderKendala(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules();
+  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules();
 }
 function stats(sim,P){ const pos=poSummary(sim.rows,P), os=pos.filter(p=>p.status!=='CLOSED');
   return {pos,os,kdb:os.filter(p=>p.risk==='Tertahan kendala').length,late:os.filter(p=>p.risk==='Terlambat').length,warn:os.filter(p=>p.risk==='Mepet').length,fin:Math.max(0,...sim.rows.filter(r=>r.q.sisa>0).map(r=>r.end))}; }
@@ -1081,6 +1090,27 @@ function closeKD(){ $('kdDlg').hidden=true; }
   $('kdX').onclick=$('kdNo').onclick=closeKD; $('kdDlg').addEventListener('keydown',e=>{ if(e.key==='Escape') closeKD(); }); $('kdDlg').onclick=e=>{ if(e.target.id==='kdDlg') closeKD(); };
 })();
 
+
+/* ======================= REKAP PO (CETAK PRODUKSI) ======================= */
+function rekapRows(){ const cu=$('rkCust').value, st=$('rkSt').value, q=($('rkQ').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  return D.recap.filter(r=>!isTamp(r)&&r.qty>0).filter(r=>(!cu||r.cust===cu)&&(st===''||(st==='OPEN'?r.status!=='CLOSED':st==='BP'?r.status==='BELUM PRODUKSI':r.status==='ON PROGRESS'))&&(!q.length||q.every(w=>(r.po+' '+r.item+' '+r.program+' '+r.cust).toLowerCase().includes(w))))
+    .sort((a,b)=>(a.sw||'9999').localeCompare(b.sw||'9999')||a.item.localeCompare(b.item)||a.po.localeCompare(b.po)); }
+function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.innerHTML='<option value="">Semua customer</option>'+[...new Set(D.recap.map(r=>r.cust).filter(Boolean))].sort().map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
+  const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{};
+  const gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
+  const neg=v=>v>0?`<span class="rk-neg">(${nf.format(v)})</span>`:'0';
+  let prev=null, n=0; const body=L.map(r=>{ const k=gk(r), sep=g&&prev!==null&&k!==prev; prev=k; n++;
+    const mc=r.cp?r.sisa/r.cp:null, kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null;
+    const note=kdOn&&kd?esc(kd.kat||'Kendala')+(kd.nc?' · belum ada komitmen':kd.eta?' · ETA '+fD(parseDT(kd.eta)):''):'';
+    return (sep?`<tr class="rk-sep"><td colspan="12"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td></tr>`; }).join('');
+  const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
+  $('rkTbl').innerHTML=`<colgroup><col style="width:46px"><col style="width:86px"><col style="width:108px"><col style="width:106px"><col><col style="width:88px"><col style="width:84px"><col style="width:76px"><col style="width:90px"><col style="width:64px"><col style="width:72px"><col style="width:170px"></colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th></tr></thead><tbody>${body||'<tr><td colspan="12" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="2"></td></tr></tfoot>`;
+  const cu=$('rkCust').value, st=$('rkSt').selectedOptions[0].textContent;
+  $('rkHead').innerHTML=`<div><b>REKAP PO FOLDING – URUT SW</b><span>PT IGP Internasional Sleman · ${esc(cu||'Semua customer')} · ${esc(st)}</span></div><div class="r">Dicetak ${fDT(Date.now())}</div>`;
+  $('rkSum').innerHTML=[['Baris',nf.format(L.length)],['PO',nf.format(new Set(L.map(r=>r.po)).size)],['Qty order',nf.format(tQ)+' pack'],['Output',nf.format(tO)+' pack'],['BLC',nf.format(tS)+' pack · '+nf.format(tM)+' MC'],['SW terdekat',L.length&&L[0].sw?fD(parseDT(L[0].sw)):'–']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')+'<div class="rk-leg"><i></i> On progress</div>';
+}
+['rkCust','rkSt','rkGrp','rkKd'].forEach(id=>$(id).onchange=renderRekap); $('rkQ').oninput=renderRekap;
+$('rkPrint').onclick=()=>{ document.body.classList.add('print-rk'); setTimeout(()=>{ window.print(); setTimeout(()=>document.body.classList.remove('print-rk'),300); },50); };
 /* ======================= SIMPAN URUTAN ANTREAN OTOMATIS ======================= */
 let QT=null, QSAVING=false;
 const qKey=q=>q.po+'|'+q.item;
