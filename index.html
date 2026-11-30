@@ -897,7 +897,7 @@ body.rail-off .rail-open:hover{padding-left:14px!important}
 
       <section class="card" id="orderbaru">
         <div class="card-h">
-          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span><div><h2>Order baru</h2><p>Masuk ke Recap_Order, ujung antrean Jadwal_Produksi, dan Ringkasan_PO. Item yang belum ada juga masuk Master_Item.</p></div></div>
+          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span><div><h2>Order baru</h2><p>Masuk ke Recap_Order, antrean Jadwal_Produksi (disisipkan sesuai urutan SW), dan Ringkasan_PO. Item yang belum ada juga masuk Master_Item.</p></div></div>
         </div>
         <div class="pad" style="padding-top:0"><div class="seg" role="tablist" aria-label="Cara input order"><button type="button" class="on" data-om="imp">Impor file rekap PO</button><button type="button" data-om="man">Input manual</button></div></div>
         <div id="omImp">
@@ -1573,7 +1573,7 @@ function renderPD(){
       <td class="r num">${ed?inp('cp',70):nf.format(r.cp||0)}</td><td class="r num">${ed?inp('qty',90):nf.format(r.qty)}</td><td class="r num">${nf.format(r.output)}</td>
       <td class="r num">${ed?nf.format(Math.max(0,(+L.qty||0)-r.output)):nf.format(r.sisa)}</td>
       ${ed?`<td class="r">${inp('hargaSO',100)}</td>`:`<td>${pill(r.status)}</td><td class="num" style="font-size:12px">${s&&r.sisa>0?fDT(s.end):'–'}</td>`}</tr>`; }).join('')+'</tbody>';
-  $('pdNote').innerHTML=ed?'Mengganti No PO ikut mengganti PO di Recap_Order, Log_Output, Jadwal_Produksi, dan Ringkasan_PO. Item tidak bisa diganti di sini; output yang sudah tercatat tetap.':'';
+  $('pdNote').innerHTML=ed?'Mengganti No PO ikut mengganti PO di Recap_Order, Log_Output, Jadwal_Produksi, dan Ringkasan_PO. Bila SW diubah, baris PO ini di antrean ikut dipindah sesuai urutan SW. Item tidak bisa diganti di sini; output yang sudah tercatat tetap.':'';
   if(ed){ ['pdPo','pdCust','pdSw'].forEach(id=>$(id).oninput=()=>{ A.po=$('pdPo').value.trim(); A.cust=$('pdCust').value.trim(); A.sw=$('pdSw').value; });
     $('pdTbl').querySelectorAll('[data-l]').forEach(el=>el.onchange=()=>{ const v=el.value; A.lines[+el.dataset.l][el.dataset.k]=v===''?null:+v; renderPD(); }); }
 }
@@ -2406,10 +2406,19 @@ const APPLY={
       reqs.push(upd('Recap_Order',r.row,1,[[cust,a.po]]),upd('Recap_Order',r.row,5,[[sw?{date:parseDT(sw)}:'',+L.cp,+L.qty]]),upd('Recap_Order',r.row,19,[[L.hargaSO==null?'':+L.hargaSO]])); });
     if(a.po!==b.po){
       (ROWS.logPo[b.po]||[]).forEach(row=>reqs.push(upd('Log_Output',row,3,[[a.po]])));
-      fresh.jadwal.forEach((j,i)=>{ if(j.po===b.po) reqs.push(upd('Jadwal_Produksi',5+i,3,[[a.po]])); });
+      if(!(a.sw&&a.sw!==b.sw)) fresh.jadwal.forEach((j,i)=>{ if(j.po===b.po) reqs.push(upd('Jadwal_Produksi',5+i,3,[[a.po]])); });
       const pi=fresh.poList.indexOf(b.po); if(pi>=0) reqs.push(upd('Ringkasan_PO',14+pi,2,[[a.po]]));
     }
-    reqs.push(logReq('Ubah PO',rs.length,`${b.po}${a.po!==b.po?' → '+a.po:''}: `+JSON.stringify({cust:a.cust,sw:a.sw,lines:a.lines.map(l=>[l.item,l.qty,l.cp,l.hargaSO])}),who));
+    let qPos=null;
+    if(a.sw&&a.sw!==b.sw&&fresh.jadwal.some(j=>j.po===b.po)){ // SW berubah: pindahkan baris PO ini ke posisi sesuai SW
+      const mv=fresh.jadwal.filter(j=>j.po===b.po).map(j=>Object.assign({},j,{po:a.po,sw:a.sw})), Q=fresh.jadwal.filter(j=>j.po!==b.po).map(j=>Object.assign({},j));
+      const first=Q.findIndex(j=>j.sisa>0); let at=-1; for(let i=Math.max(first+1,0);i<Q.length;i++){ if(Q[i].sisa>0&&Q[i].sw&&Q[i].sw>a.sw){ at=i; break; } }
+      if(at<0){ let l=-1; Q.forEach((j,i)=>{ if(j.sisa>0) l=i; }); at=l+1; }
+      Q.splice(at,0,...mv); qPos=at+1;
+      reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
+        upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
+        upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
+    reqs.push(logReq('Ubah PO',rs.length,(qPos?`antrean #${qPos} (urut SW) · `:'')+`${b.po}${a.po!==b.po?' → '+a.po:''}: `+JSON.stringify({cust:a.cust,sw:a.sw,lines:a.lines.map(l=>[l.item,l.qty,l.cp,l.hargaSO])}),who));
     await write(reqs);
   },
   async alokasi(p,who){
@@ -2458,16 +2467,23 @@ const APPLY={
     reqs.push({copyPaste:{source:gr('Recap_Order',r0,1,r0,26),destination:gr('Recap_Order',r0+1,1,r0+n,26),pasteType:'PASTE_NORMAL'}});
     reqs.push(upd('Recap_Order',r0+1,1,items.map(it=>[cust,po,it.item,it.program||prog,sw?{date:parseDT(sw)}:'',+it.casepack,it.qty?+it.qty:''])));
     reqs.push(upd('Recap_Order',r0+1,19,items.map(it=>[it.hargaSO?+it.hargaSO:''])));
+    let qPos=null;
     if(queue){ const j0=R.jadwalLast;
       reqs.push({copyPaste:{source:gr('Jadwal_Produksi',j0,1,j0,38),destination:gr('Jadwal_Produksi',j0+1,1,j0+n,38),pasteType:'PASTE_NORMAL'}});
-      reqs.push(upd('Jadwal_Produksi',j0+1,1,items.map((it,k)=>[j0+1-4+k,(mm[it.item]||{}).lini||'TISSUE & GIFTTAG',po,it.item])));
-      reqs.push(upd('Jadwal_Produksi',j0+1,8,items.map(()=>['','','',''])));
-      reqs.push(upd('Jadwal_Produksi',j0+1,19,items.map(()=>['']))); }
+      // Sisipkan sesuai SW: sebelum baris outstanding pertama yang SW-nya lebih lambat. Baris yang sedang berjalan (outstanding pertama) tidak didahului.
+      const Q=fresh.jadwal.map(j=>Object.assign({},j)), first=Q.findIndex(j=>j.sisa>0);
+      let at=-1; if(sw){ for(let i=Math.max(first+1,0);i<Q.length;i++){ if(Q[i].sisa>0&&Q[i].sw&&Q[i].sw>sw){ at=i; break; } } }
+      if(at<0){ let l=-1; Q.forEach((j,i)=>{ if(j.sisa>0) l=i; }); at=l+1; }
+      const add=items.map(it=>({lini:(mm[it.item]||{}).lini||'TISSUE & GIFTTAG',po,item:it.item,pola:'',mp:null,eff:null,setup:null,baseline:null}));
+      Q.splice(at,0,...add); qPos=at+1;
+      reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])));
+      reqs.push(upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])));
+      reqs.push(upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
     if(!fresh.poList.includes(po)&&R.totalRow&&R.totalRow>15){ const t=R.totalRow;
       reqs.push({insertDimension:{range:{sheetId:IDS['Ringkasan_PO'],dimension:'ROWS',startIndex:t-2,endIndex:t-1},inheritFromBefore:true}});
       reqs.push({copyPaste:{source:gr('Ringkasan_PO',t-2,1,t-2,13),destination:gr('Ringkasan_PO',t-1,1,t-1,13),pasteType:'PASTE_NORMAL'}});
       reqs.push(upd('Ringkasan_PO',t-1,2,[[po]])); }
-    reqs.push(logReq('Tambah order',n,po+': '+items.map(it=>it.item+' x '+it.qty).join(', '),who));
+    reqs.push(logReq('Tambah order',n,po+': '+items.map(it=>it.item+' x '+it.qty).join(', ')+(qPos?` · antrean #${qPos} (urut SW)`:''),who));
     await write(reqs);
   }
 };
@@ -2502,7 +2518,7 @@ async function saveOrd(){
     if(!D.masterMap[o.item]&&(!o.packing||!o.step)){ toast(`Item ${o.item} belum ada di Master_Item: pilih packing dan step.`,true); return; }
     if(D.recap.some(r=>r.po===po&&r.item===o.item)){ toast(`${po} / ${o.item} sudah ada di Recap_Order.`,true); return; } }
   const direct=ROLE==='owner'&&LIVE;
-  if(!await ask(direct?'Simpan order baru?':'Kirim order baru?',`<p class="note" style="font-size:13.5px">PO <b>${esc(po)}</b> (${esc(cust||'-')}), SW ${fD(parseDT(sw))}, ${items.length} item${queue?', masuk ujung antrean':''}.</p><ul>${items.map(o=>`<li>${esc(o.item)} · ${nf.format(+o.qty)} pack${D.masterMap[o.item]?'':' (item baru)'}</li>`).join('')}</ul>`)) return;
+  if(!await ask(direct?'Simpan order baru?':'Kirim order baru?',`<p class="note" style="font-size:13.5px">PO <b>${esc(po)}</b> (${esc(cust||'-')}), SW ${fD(parseDT(sw))}, ${items.length} item${queue?', masuk antrean sesuai urutan SW':''}.</p><ul>${items.map(o=>`<li>${esc(o.item)} · ${nf.format(+o.qty)} pack${D.masterMap[o.item]?'':' (item baru)'}</li>`).join('')}</ul>`)) return;
   const payload={po:tba?'TBA':po,sw:tba?'':sw,cust,prog,queue:tba?false:queue,items:items.map(o=>({item:o.item,casepack:+o.casepack,qty:+o.qty,hargaSO:o.hargaSO?+o.hargaSO:null,packing:o.packing,step:o.step||null,harga:o.harga?+o.harga:null}))};
   if(await submit('order',payload,`PO ${po} (${cust||'-'}): `+items.map(o=>`${o.item} x ${nf.format(+o.qty)}`).join(', '),'Order '+po+' tersimpan.')){ ORD=[newOrd()]; ['oPO','oProg'].forEach(id=>$(id).value=''); renderOrd(); }
 }
@@ -2701,7 +2717,7 @@ async function saveImp(){
   if(R.some(r=>!(r.cp>0))){ toast('Ada item tanpa casepack (VCP). Cek file.',true); return; }
   const by={}; R.forEach(r=>{ (by[r.po]=by[r.po]||{po:r.po,sw:r.sw,cust,prog:'',queue,items:[]}).items.push(Object.assign({item:r.item,casepack:r.cp,qty:r.qty,program:r.program,hargaSO:null,packing:null,step:null,harga:null},r.st==='newitem'?(()=>{ const nd=IMP.nd[r.item], [st,...pk]=nd.sp.split('|'); const ct=(r.desc.match(/(\d+)\s*ct/i)||[])[1]; return {step:isNaN(+st)?st:+st,packing:pk.join('|'),harga:nd.harga?+nd.harga:null,ct:ct?+ct:null}; })():{})); });
   const list=Object.values(by), direct=ROLE==='owner'&&LIVE, tot=R.reduce((a,r)=>a+r.qty,0);
-  if(!await ask(direct?'Simpan order dari file?':'Kirim order dari file?',`<p class="note" style="font-size:13.5px">${list.length} PO, ${R.length} baris, <b>${nf.format(tot)} pack</b>${queue?', masuk ujung antrean':''}.</p><ul>${list.map(o=>`<li>${esc(o.po)} · SW ${fD(parseDT(o.sw))} · ${o.items.length} item · ${nf.format(o.items.reduce((a,i)=>a+i.qty,0))} pack</li>`).join('')}</ul>${R.some(r=>r.st==='newitem')?`<p class="note">Item baru ke Master_Item: ${esc([...new Set(R.filter(r=>r.st==='newitem').map(r=>r.item+' ('+IMP.nd[r.item].sp+')'))].join(', '))}</p>`:''}<p class="note">Sumber: ${esc(IMP.file)}</p>`)) return;
+  if(!await ask(direct?'Simpan order dari file?':'Kirim order dari file?',`<p class="note" style="font-size:13.5px">${list.length} PO, ${R.length} baris, <b>${nf.format(tot)} pack</b>${queue?', masuk antrean sesuai urutan SW':''}.</p><ul>${list.map(o=>`<li>${esc(o.po)} · SW ${fD(parseDT(o.sw))} · ${o.items.length} item · ${nf.format(o.items.reduce((a,i)=>a+i.qty,0))} pack</li>`).join('')}</ul>${R.some(r=>r.st==='newitem')?`<p class="note">Item baru ke Master_Item: ${esc([...new Set(R.filter(r=>r.st==='newitem').map(r=>r.item+' ('+IMP.nd[r.item].sp+')'))].join(', '))}</p>`:''}<p class="note">Sumber: ${esc(IMP.file)}</p>`)) return;
   if(await submit('orderbatch',list,`Impor ${IMP.file}: `+list.map(o=>`${o.po} (${o.items.length} item)`).join(', '),list.length+' PO tersimpan.')){ IMP.pick={}; $('impPO').value=''; renderImp(); }
 }
 (function(){
