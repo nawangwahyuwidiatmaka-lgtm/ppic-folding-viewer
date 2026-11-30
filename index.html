@@ -846,7 +846,7 @@ body.rail-off .rail-open:hover{padding-left:14px!important}
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><div><h2>Antrean produksi</h2><p>Panah mengubah urutan, dan perubahannya otomatis tersimpan ke Jadwal_Produksi di Google Sheet. Isi Pola, MP, Eff, Setup hanya untuk pengecualian baris; kosong = ikut aturan atau default.</p></div></div>
           <div class="legend"><span class="pill ok">Aman</span><span class="pill warn">Mepet</span><span class="pill late">Terlambat</span></div>
         </div>
-        <div class="toolbar pad" style="padding-top:0;justify-content:space-between"><p class="mini" id="qHid" style="margin:0"></p><span class="mini" id="qSave"></span><input id="qSearch" placeholder="Cari item (DPCI) / PO / program" style="width:240px"></div><div class="tw"><table id="qTbl"></table></div>
+        <div class="toolbar pad" style="padding-top:0;justify-content:space-between"><p class="mini" id="qHid" style="margin:0"></p><span class="mini" id="qSave"></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" id="qSortSW" title="Urutkan semua item aktif dari SW terdekat">Urutkan sesuai SW</button><input id="qSearch" placeholder="Cari item (DPCI) / PO / program" style="width:240px"></span></div><div class="tw"><table id="qTbl"></table></div>
       </section>
 
       <section class="card" id="harga">
@@ -1717,6 +1717,13 @@ let QT=null, QSAVING=false;
 const qKey=q=>q.po+'|'+q.item;
 function queueChangedVsOrig(){ const a=ORIG.queue, b=ST.queue; if(a.map(qKey).join()!==b.map(qKey).join()) return true;
   return b.some(q=>{ const o=a.find(x=>qKey(x)===qKey(q))||{}; return ['pola','mp','eff','setup'].some(k=>String(q[k]??'')!==String(o[k]??'')); }); }
+function sortQueueSW(){ const a=ST.queue, act=a.filter(q=>q.sisa>0), rest=a.filter(q=>!(q.sisa>0));
+  const key=q=>q.sw||'9999-12-31', ord=act.map((q,i)=>({q,i})).sort((x,y)=>key(x.q).localeCompare(key(y.q))||x.i-y.i).map(x=>x.q);
+  return ord.concat(rest); }
+async function qSortSW(){ if(!canEditUI()) return; const nw=sortQueueSW(), moved=nw.filter((q,i)=>q!==ST.queue[i]&&q.sisa>0).length;
+  if(!moved){ toast('Antrean sudah urut sesuai SW.'); return; }
+  if(!await ask('Urutkan antrean sesuai SW?',`<p class="note" style="font-size:13.5px">Semua item aktif diurutkan dari SW terdekat; SW sama tetap memakai urutan sekarang. Item selesai/tampungan dipindah ke bawah. Isian khusus (pola, MP, eff, setup) ikut barisnya. <b>${moved}</b> baris berpindah posisi, lalu urutan baru disimpan ke Jadwal_Produksi.</p>`)) return;
+  ST.queue.splice(0,ST.queue.length,...nw); update(); qDirty(); }
 function qStatus(t,cls){ const el=$('qSave'); if(el){ el.textContent=t; el.className='mini '+(cls||''); } }
 function qDirty(){ if(!canEditUI()) return; clearTimeout(QT); qStatus('Perubahan antrean akan disimpan ke Google Sheet…','t-warn'); QT=setTimeout(saveQueueOrder,2500); }
 async function saveQueueOrder(){
@@ -2252,7 +2259,7 @@ function applyRole(){
   document.body.classList.toggle('ro',!ed);
   ['bSave','bOut','bOrd','bReset','bAddRule','bAddOrd'].forEach(id=>{ const el=$(id); if(el) el.hidden=!ed; });
   $('bBase').hidden=!(ROLE==='owner'&&LIVE);
-  ['input','orderbaru','aturan'].forEach(id=>{ $(id).hidden=!ed; const a=document.querySelector(`#snav a[href="#${id}"]`); if(a) a.hidden=!ed; });
+  ['input','orderbaru','aturan'].forEach(id=>{ $(id).hidden=!ed; const a=document.querySelector(`#snav a[href="#${id}"]`); if(a) a.hidden=!ed; }); if($('qSortSW')) $('qSortSW').hidden=!ed;
   document.querySelector('.rail-foot').hidden=!ed;
   document.querySelector('.rail-head h2').textContent=ed?'Parameter simulasi':'Parameter jadwal';
   const direct=ROLE==='owner'&&LIVE;
@@ -2722,6 +2729,7 @@ async function saveImp(){
 }
 (function(){
   document.querySelectorAll('[data-om]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('[data-om]').forEach(x=>x.classList.toggle('on',x===b)); $('omImp').hidden=b.dataset.om!=='imp'; $('omMan').hidden=b.dataset.om!=='man'; });
+  $('qSortSW').onclick=qSortSW;
   $('impFile').onchange=e=>{ const f=e.target.files[0]; if(f) impLoad(f); };
   $('impPO').oninput=()=>renderImp(); $('bImp').onclick=saveImp;
 })();
