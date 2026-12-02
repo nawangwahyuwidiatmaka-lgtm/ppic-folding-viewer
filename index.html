@@ -791,6 +791,17 @@ body.rail-off .rail-open:hover{padding-left:14px!important}
   body.print-rk .rk-tbl thead{display:table-header-group} body.print-rk .rk-tbl tr{page-break-inside:avoid}
   body.print-rk .rk-tbl tfoot td{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* ---- On/off PO forecast ---- */
+.fc-box{margin:0 18px 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fc-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:10px 14px;background:var(--panel-2,rgba(127,127,127,.06));border-bottom:1px solid var(--line)}
+.fc-h .mini{color:var(--muted)}
+#fcTbl{width:100%} #fcTbl tr.fc-off td{opacity:.62} #fcTbl tr.fc-off td:last-child{opacity:1}
+.fc-sw{width:44px;height:24px;border-radius:999px;border:0;background:#c3c8d2;position:relative;cursor:pointer;padding:0;transition:background .15s}
+.fc-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.fc-sw.on{background:#1f9d55} .fc-sw.on i{left:23px}
+.fc-sw:disabled{opacity:.45;cursor:not-allowed}
+.fc-sw:focus-visible{outline:2px solid var(--accent,#3b6cff);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.fc-sw,.fc-sw i{transition:none}}
 
 </style>
 </head>
@@ -920,6 +931,7 @@ body.rail-off .rail-open:hover{padding-left:14px!important}
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span><div><h2>Tampungan TBA</h2><p>Output yang dikerjakan sebelum ada PO resmi. Saldo bertambah dari input output ke PO TBA, dan berkurang saat dialokasikan ke PO resmi.</p></div></div>
           <div class="toolbar"><label class="mini" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tbaAll"> Tampilkan saldo 0</label><input id="tbaQ" placeholder="Cari item / program" style="width:170px"></div>
         </div>
+        <div class="fc-box" id="fcBox"><div class="fc-h"><b>PO forecast (TBA_)</b><span class="mini">Matikan untuk mengeluarkan PO forecast dari Recap_Order, antrean, dan Ringkasan_PO. Datanya disimpan di tab PO_Nonaktif dan bisa dihidupkan lagi (masuk antrean sesuai SW).</span></div><div class="tw"><table id="fcTbl"></table></div></div>
         <div class="tba-kpi" id="tbaKpi"></div>
         <div class="tw" style="max-height:520px"><table id="tbaTbl"></table></div>
         <div class="card-h" style="padding-top:4px"><div class="ch-t"><div><h2 style="font-size:15px">Riwayat alokasi</h2><p>Setiap alokasi tercatat di Log_Output sebagai pasangan baris: TBA minus, PO resmi plus.</p></div></div></div>
@@ -1147,7 +1159,7 @@ function simulate(st){
 /* ======================= LAPISAN DATA: Google Sheets lewat konektor ======================= */
 let MCP=null, DB=null, USER=null, LIVE=false, CAN_EDIT=false, MODE='none', PUB_AT=null, IDS={}, ROWS={}, LAST_PUB='';
 const RANGES={P:'Parameter!A5:S63',A:'Aturan_Jadwal!A5:P34',J:'Jadwal_Produksi!A5:AH400',R:'Recap_Order!A5:Z1500',
-  M:'Master_Item!A5:R200',L:'Log_Output!A5:I4000',S:'Ringkasan_PO!A14:M300',H:'Riwayat_Input!A1:A1',V:'Viewer_Feed!A1:A1',KD:'Kendala_Item!A5:H400',Q:'Permintaan_Aturan!A5:F300'};
+  M:'Master_Item!A5:R200',L:'Log_Output!A5:I4000',S:'Ringkasan_PO!A14:M300',H:'Riwayat_Input!A1:A1',V:'Viewer_Feed!A1:A1',KD:'Kendala_Item!A5:H400',Q:'Permintaan_Aturan!A5:F300',OF:'PO_Nonaktif!A5:K500'};
 const EPOCH=Date.UTC(1899,11,30);
 function serialToLocal(n){ const d=new Date(EPOCH+Math.round(n*DAY)); return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime(); }
 function localToSerial(t){ const d=new Date(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes())-EPOCH)/DAY; }
@@ -1186,14 +1198,15 @@ function parseGrid(g){
   const master=[], packings=[]; const M=g['Master_Item']||[];
   M.some((r,mi)=>{ if(!S_(r[0])) return true; master.push({row:5+mi,src:S_(r[10]),item:S_(r[0]),program:S_(r[1]),material:S_(r[2]),ct:N_(r[3]),step:r[4],packing:S_(r[5]),lini:S_(r[6]),tProd:N_(r[7]),tGC:N_(r[8]),harga:N_(r[9]),cek:S_(r[11])}); return false; });
   const std={}; M.forEach(r=>{ if(S_(r[14])){ packings.push(S_(r[13])+'|'+S_(r[14])); std[S_(r[13])+'|'+S_(r[14])]=[N_(r[16]),N_(r[17])]; } });
+  const offPO={}; (g['PO_Nonaktif']||[]).forEach((r,i)=>{ const po=S_(r[0]); if(!po) return; const o=offPO[po]=offPO[po]||{po,cust:S_(r[1]),sw:typeof r[4]==='number'?D_(r[4]):'',at:typeof r[9]==='number'?DT_(r[9]):'',by:S_(r[10]),pos:N_(r[8]),items:[]}; o.items.push({row:5+i,item:S_(r[2]),program:S_(r[3]),casepack:N_(r[5])||1,qty:N_(r[6])||0,hargaSO:N_(r[7])}); });
   const kendala={}; let kdLast=4; (g['Kendala_Item']||[]).forEach((r,i)=>{ const it=S_(r[0]); if(!it) return; kdLast=5+i; kendala[it]={row:5+i,item:it,kat:S_(r[1]),ket:S_(r[2]),eta:typeof r[3]==='number'?D_(r[3]):'',nc:typeof r[3]==='string'&&/komitmen/i.test(r[3]),pic:S_(r[4]),status:S_(r[5])||'Menunggu supply',at:typeof r[6]==='number'?DT_(r[6]):'',by:S_(r[7])}; });
   const logs=[], daily={}; const L=(g['Log_Output']||[]); let lastLog=-1;
   const logPo={}; L.forEach((r,i)=>{ const lp=S_(r[2]); if(lp) (logPo[lp]=logPo[lp]||[]).push(5+i); if(typeof r[0]==='number'){ lastLog=i; const d=D_(r[0]); daily[d]=(daily[d]||0)+(N_(r[4])||0); } });
   L.slice(0,lastLog+1).map((r,i)=>[r,i]).filter(([r])=>typeof r[0]==='number').slice(-300).reverse().forEach(([r,i])=>logs.push({row:5+i,tgl:D_(r[0]),shift:S_(r[1]),po:S_(r[2]),item:S_(r[3]),qty:N_(r[4]),ket:S_(r[5]),nilai:N_(r[8])}));
-  const poList=[]; let totalRow=null; (g['Ringkasan_PO']||[]).some((r,i)=>{ if(S_(r[0])==='TOTAL'){ totalRow=14+i; return true; } if(S_(r[1])) poList.push(S_(r[1])); return false; });
+  const poList=[], poRow={}; let totalRow=null; (g['Ringkasan_PO']||[]).some((r,i)=>{ if(S_(r[0])==='TOTAL'){ totalRow=14+i; return true; } if(S_(r[1])){ poList.push(S_(r[1])); poRow[S_(r[1])]=14+i; } return false; });
   ROWS={kdNext:kdLast+1,jadwalLast:4+jadwal.length,recapLast:4+recap.length,masterLast:4+master.length,logNext:5+lastLog+1,totalRow,logPo};
   const ruleReqs=[]; (g['Permintaan_Aturan']||[]).forEach((r,i)=>{ if(S_(r[2])) ruleReqs.push({row:5+i,at:DT_(r[0]),by:S_(r[1]),teks:S_(r[2]),status:S_(r[3])||'Menunggu',hasil:S_(r[4]),id:S_(r[5])}); });
-  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,logs,daily,poList,ruleReqs,now:isoDT(Date.now())};
+  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,offPO,logs,daily,poList,poRow,ruleReqs,now:isoDT(Date.now())};
 }
 
 /* ---- penulisan: satu update_spreadsheet per aksi (atomik) ---- */
@@ -1461,7 +1474,7 @@ function update(){
   const diffs=diffInfo();
   $('chgCount').textContent=diffs.length?diffs.length+' perubahan':'Sesuai Sheet'; $('chgCount').className='xl'+(diffs.length?' changed':'');
   $('scen').textContent=diffs.length?'Skenario simulasi':'Sesuai Sheet'; $('liveDot').className='live'+(diffs.length?' chg':'');
-  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules();
+  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules();
 }
 function stats(sim,P){ const pos=poSummary(sim.rows,P), os=pos.filter(p=>p.status!=='CLOSED');
   return {pos,os,kdb:os.filter(p=>p.risk==='Tertahan kendala').length,late:os.filter(p=>p.risk==='Terlambat').length,warn:os.filter(p=>p.risk==='Mepet').length,fin:Math.max(0,...sim.rows.filter(r=>r.q.sisa>0).map(r=>r.end))}; }
@@ -1924,6 +1937,22 @@ async function rekapPDF(){ const btn=$('rkPrint'); btn.disabled=true; const lbl=
   }catch(e){ toast('PDF gagal dibuat: '+((e&&e.message)||e),true); }
   btn.disabled=false; btn.textContent=lbl; }
 $('rkPrint').onclick=rekapPDF;
+
+/* ======================= ON/OFF PO FORECAST TBA_ ======================= */
+function renderFC(){ if(!D) return; const ed=canEditUI(), on={}, off=D.offPO||{};
+  D.recap.filter(r=>/^TBA[_\-]/i.test(r.po)).forEach(r=>{ const o=on[r.po]=on[r.po]||{po:r.po,cust:r.cust,sw:r.sw,items:0,qty:0,sisa:0,out:0}; o.items++; o.qty+=r.qty; o.sisa+=r.sisa; o.out+=r.output||0; });
+  const L=Object.values(on).map(o=>Object.assign(o,{on:true})).concat(Object.values(off).map(o=>({po:o.po,cust:o.cust,sw:o.sw,items:o.items.length,qty:o.items.reduce((a,x)=>a+x.qty,0),sisa:null,out:0,on:false,at:o.at,by:o.by})))
+    .sort((a,b)=>(a.sw||'9999').localeCompare(b.sw||'9999')||a.po.localeCompare(b.po));
+  $('fcBox').hidden=!L.length; if(!L.length) return;
+  $('fcTbl').innerHTML='<thead><tr><th>PO</th><th>Customer</th><th>SW</th><th class="r">Item</th><th class="r">Qty (pack)</th><th class="r">Sisa (pack)</th><th>Status</th><th class="r">'+(ed?'Aktif':'')+'</th></tr></thead><tbody>'+L.map(o=>`<tr class="${o.on?'':'fc-off'}"><td><b>${esc(o.po)}</b></td><td>${esc(o.cust||'')}</td><td>${o.sw?fD(parseDT(o.sw)):'–'}</td><td class="r num">${o.items}</td><td class="r num">${nf.format(o.qty)}</td><td class="r num">${o.sisa==null?'–':nf.format(o.sisa)}</td><td>${o.on?'<span class="pill ok">Aktif · di antrean</span>':`<span class="pill na">Nonaktif</span><div class="src">${o.at?fDT(parseDT(o.at)):''}${o.by?' · '+esc(o.by):''}</div>`}</td><td class="r">${ed?`<button type="button" class="fc-sw ${o.on?'on':''}" role="switch" aria-checked="${o.on}" data-fc="${esc(o.po)}" ${o.on&&o.out>0?'disabled title="Sudah ada output, tidak bisa dinonaktifkan"':''}><i></i></button>`:''}</td></tr>`).join('')+'</tbody>';
+  $('fcTbl').querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>fcToggle(b.dataset.fc,b.classList.contains('on'))); }
+async function fcToggle(po,isOn){
+  if(isOn){ const rs=D.recap.filter(r=>r.po===po);
+    if(!await ask('Nonaktifkan '+po+'?',`<p class="note" style="font-size:13.5px"><b>${rs.length} item · ${nf.format(rs.reduce((a,r)=>a+r.qty,0))} pack</b> dikeluarkan dari Recap_Order, antrean Jadwal_Produksi, dan Ringkasan_PO. Datanya disimpan di tab <b>PO_Nonaktif</b>, jadi bisa diaktifkan lagi kapan saja.</p>`)) return;
+    await submit('tbaoff',{po},'Nonaktifkan '+po,po+' dinonaktifkan dan keluar dari antrean.'); }
+  else{ const o=(D.offPO||{})[po];
+    if(!await ask('Aktifkan '+po+'?',`<p class="note" style="font-size:13.5px"><b>${o.items.length} item</b> dikembalikan ke Recap_Order dan masuk antrean sesuai urutan SW${o.sw?' ('+fD(parseDT(o.sw))+')':''}.</p>`)) return;
+    await submit('tbaon',{po},'Aktifkan '+po,po+' aktif lagi dan masuk antrean.'); } }
 /* ======================= SIMPAN URUTAN ANTREAN OTOMATIS ======================= */
 let QT=null, QSAVING=false;
 const qKey=q=>q.po+'|'+q.item;
@@ -2541,7 +2570,7 @@ function startQLog(){
     PEND_EDITS=rows.filter(r=>r.type==='editlog'&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload).row; }catch(e){ return null; } }).filter(Boolean); if(D) renderLogs();
     const names={}; if(USER){ try{ const ids=[...new Set(rows.map(r=>r.by).filter(Boolean))]; const ps=ids.length?await USER.profiles(ids):{}; ids.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'Editor'); }catch(e){} }
     const st={pending:'<span class="pill warn">Menunggu sinkron</span>',done:'<span class="pill ok">Masuk Sheet</span>',error:'<span class="pill late">Gagal</span>'};
-    const tp={output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
+    const tp={tbaoff:'Nonaktifkan PO forecast',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
     $('qLog').innerHTML=`<thead><tr><th>Dikirim</th><th>Oleh</th><th>Jenis</th><th>Isi</th><th>Status</th>${ROLE==='owner'?'<th></th>':''}</tr></thead><tbody>`+
       (rows.map(r=>`<tr><td class="num" style="font-size:12px">${fDT(r.at)}</td><td>${esc(names[r.by]||'Editor')}</td><td>${tp[r.type]||esc(r.type)}</td><td style="white-space:normal;max-width:420px">${esc(r.summary||'')}${r.msg?`<div class="src" style="color:var(--late)">${esc(r.msg)}</div>`:''}</td><td>${st[r.status]||esc(r.status)}</td>${ROLE==='owner'?`<td>${r.status==='error'?`<button type="button" class="btn sm" data-retry="${esc(r.id)}">Ulangi</button>`:''}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="empty">Belum ada pengajuan.</td></tr>`)+'</tbody>';
     $('qLog').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{ try{ await DB.collection('queue').doc(b.dataset.retry).update({status:'pending',msg:''}); }catch(e){ toast('Gagal mengulang: '+e.message,true); } });
@@ -2651,6 +2680,27 @@ const APPLY={
     await write([{copyPaste:{source:gr('Log_Output',r0-1,7,r0-1,10),destination:gr('Log_Output',r0,7,r0+n-1,10),pasteType:'PASTE_FORMULA'}},upd('Log_Output',r0,1,rowsOut),
       logReq('Alokasi TBA',p.lines.length,`${p.item} ${tot} pack: `+p.lines.map(l=>l.po+'='+l.qty).join(', ')+(p.ket?' | '+p.ket:''),who)]);
   },
+  async tbaoff(p,who){
+    const fresh=await readSheet(), po=p.po; if(!/^TBA[_\-]/i.test(po)) throw Object.assign(new Error('Hanya PO forecast TBA_ yang bisa dinonaktifkan.'),{code:'stale'});
+    const rs=fresh.recap.filter(r=>r.po===po); if(!rs.length) throw Object.assign(new Error(po+' tidak ada di Recap_Order (mungkin sudah nonaktif).'),{code:'stale'});
+    if(rs.some(r=>(r.output||0)>0)) throw Object.assign(new Error(po+' sudah punya output tercatat. Pindahkan/hapus output-nya dulu sebelum dinonaktifkan.'),{code:'stale'});
+    const reqs=[], pos=fresh.jadwal.findIndex(j=>j.po===po), now={date:Date.now()};
+    reqs.push({appendCells:{sheetId:IDS['PO_Nonaktif'],rows:rs.map(r=>({values:[po,r.cust,r.item,r.program,r.sw?{date:parseDT(r.sw)}:'',r.cp||'',r.qty,r.hargaSO==null?'':r.hargaSO,pos>=0?pos+1:'',now,who].map(cv)})),fields:'userEnteredValue'}});
+    const Q=fresh.jadwal.filter(j=>j.po!==po), k=fresh.jadwal.length-Q.length;
+    if(k){ if(Q.length){ reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
+        upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
+        upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
+      reqs.push({deleteDimension:{range:{sheetId:IDS['Jadwal_Produksi'],dimension:'ROWS',startIndex:4+Q.length,endIndex:4+fresh.jadwal.length}}}); }
+    rs.map(r=>r.row).sort((a,b)=>b-a).forEach(row=>reqs.push({deleteDimension:{range:{sheetId:IDS['Recap_Order'],dimension:'ROWS',startIndex:row-1,endIndex:row}}}));
+    const pr=(fresh.poRow||{})[po]; if(pr) reqs.push({deleteDimension:{range:{sheetId:IDS['Ringkasan_PO'],dimension:'ROWS',startIndex:pr-1,endIndex:pr}}});
+    reqs.push(logReq('Nonaktifkan PO forecast',rs.length,`${po}: ${rs.length} item, ${rs.reduce((a,r)=>a+r.qty,0)} pack dipindah ke PO_Nonaktif`+(pos>=0?` (antrean asal #${pos+1})`:''),who));
+    await write(reqs); },
+  async tbaon(p,who){
+    const fresh=await readSheet(), o=fresh.offPO[p.po]; if(!o) throw Object.assign(new Error(p.po+' tidak ada di PO_Nonaktif.'),{code:'stale'});
+    if(fresh.recap.some(r=>r.po===p.po)) throw Object.assign(new Error(p.po+' sudah aktif di Recap_Order.'),{code:'stale'});
+    await APPLY.order({po:o.po,sw:o.sw,cust:o.cust,prog:(o.items[0]||{}).program||'',queue:true,items:o.items.map(it=>({item:it.item,program:it.program,casepack:it.casepack,qty:it.qty,hargaSO:it.hargaSO}))},who);
+    const rows=o.items.map(it=>it.row).sort((a,b)=>b-a);
+    await write(rows.map(r=>({deleteDimension:{range:{sheetId:IDS['PO_Nonaktif'],dimension:'ROWS',startIndex:r-1,endIndex:r}}})).concat([logReq('Aktifkan PO forecast',o.items.length,`${o.po}: kembali ke Recap_Order & antrean (urut SW)`,who)])); },
   async kendala(p,who){
     const fresh=await readSheet(); const now={date:Date.now()};
     const reqs=[]; let next=ROWS.kdNext;
