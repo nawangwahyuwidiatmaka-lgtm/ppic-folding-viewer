@@ -844,7 +844,7 @@ body.rail-off .rail-open:hover{padding-left:14px!important}
       <section class="card" id="rekap">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><div><h2>Rekap PO untuk produksi</h2><p>Daftar PO per item diurutkan dari SW terdekat, siap dicetak dan dibagikan ke produksi. BLC = sisa yang belum diproduksi.</p></div></div>
-          <div class="toolbar"><select id="rkCust" aria-label="Customer"><option value="">Semua customer</option></select><select id="rkSt" aria-label="Status"><option value="OPEN">Belum closed</option><option value="BP">Belum produksi</option><option value="OP">On progress</option><option value="">Semua (termasuk closed)</option></select><select id="rkGrp" aria-label="Pemisah"><option value="item">Pisah per item</option><option value="sw">Pisah per tanggal SW</option><option value="po">Pisah per PO</option><option value="">Tanpa pemisah</option></select><input id="rkQ" placeholder="Cari PO / item / program" style="width:170px"><label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="rkKd" checked> Catatan kendala</label><button type="button" class="btn pri sm" id="rkPrint">Cetak</button></div>
+          <div class="toolbar"><select id="rkCust" aria-label="Customer"><option value="">Semua customer</option></select><select id="rkSt" aria-label="Status"><option value="OPEN">Belum closed</option><option value="BP">Belum produksi</option><option value="OP">On progress</option><option value="">Semua (termasuk closed)</option></select><select id="rkGrp" aria-label="Pemisah"><option value="item">Pisah per item</option><option value="sw">Pisah per tanggal SW</option><option value="po">Pisah per PO</option><option value="">Tanpa pemisah</option></select><input id="rkQ" placeholder="Cari PO / item / program" style="width:170px"><label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="rkKd" checked> Catatan kendala</label><button type="button" class="btn pri sm" id="rkPrint">Unduh PDF</button></div>
         </div>
         <div class="rk-sum" id="rkSum"></div>
         <div class="tw rk-wrap" style="max-height:680px"><div class="rk-ph" id="rkHead"></div><table id="rkTbl" class="rk-tbl"></table></div>
@@ -1891,7 +1891,39 @@ function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.inn
   $('rkSum').innerHTML=[['Baris',nf.format(L.length)],['PO',nf.format(new Set(L.map(r=>r.po)).size)],['Qty order',nf.format(tQ)+' pack'],['Output',nf.format(tO)+' pack'],['BLC',nf.format(tS)+' pack · '+nf.format(tM)+' MC'],['SW terdekat',L.length&&L[0].sw?fD(parseDT(L[0].sw)):'–']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')+'<div class="rk-leg"><i></i> On progress</div>';
 }
 ['rkCust','rkSt','rkGrp','rkKd'].forEach(id=>$(id).onchange=renderRekap); $('rkQ').oninput=renderRekap;
-$('rkPrint').onclick=()=>{ document.body.classList.add('print-rk'); setTimeout(()=>{ window.print(); setTimeout(()=>document.body.classList.remove('print-rk'),300); },50); };
+function loadJS(src){ return new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const t=document.createElement('script'); t.src=src; t.onload=ok; t.onerror=()=>no(new Error('Gagal memuat '+src)); document.head.appendChild(t); }); }
+async function rekapPDF(){ const btn=$('rkPrint'); btn.disabled=true; const lbl=btn.textContent; btn.textContent='Menyiapkan PDF…';
+  try{
+    await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
+    const N=v=>v>0?'('+nf.format(v)+')':'0', body=[], meta=[]; let prev=null, n=0;
+    L.forEach(r=>{ const k=gk(r); if(g&&prev!==null&&k!==prev){ body.push([{content:'',colSpan:12,styles:{fillColor:[200,200,200],minCellHeight:1.8,cellPadding:0,fontSize:1}}]); meta.push('sep'); } prev=k; n++;
+      const kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null, note=kdOn&&kd?(kd.kat||'Kendala')+(kd.nc?' · belum ada komitmen':kd.eta?' · ETA '+fD(parseDT(kd.eta)):''):'';
+      body.push([n,r.cust,r.po,r.item,r.program,r.sw?fD(parseDT(r.sw)):'-',nf.format(r.qty),nf.format(r.output||0),N(r.sisa),r.cp?N(Math.ceil(r.sisa/r.cp)):'-',r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status,note]); meta.push(r.status==='ON PROGRESS'?'op':''); });
+    const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
+    const cu=$('rkCust').value||'Semua customer', st=$('rkSt').selectedOptions[0].textContent, now=fDT(Date.now());
+    doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text('REKAP PO FOLDING - URUT SW',10,12);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text('PT IGP Internasional Sleman · '+cu+' · '+st,10,17); doc.text('Dicetak '+now,287,17,{align:'right'});
+    doc.setLineWidth(.5); doc.line(10,19,287,19);
+    doc.autoTable({startY:21,margin:{left:10,right:10,top:12,bottom:10},theme:'grid',
+      head:[['No','Cust.','PO','Item','Program','Loading/\nInspek','Qty Order\n(Pack)','Output\n(Pack)','BLC\n(Pack)','BLC\n(MC)','Status','Note']],
+      body, foot:[[{content:`Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO`,colSpan:6},nf.format(tQ),nf.format(tO),N(tS),N(tM),'','']],
+      showFoot:'lastPage', styles:{font:'helvetica',fontSize:7.4,cellPadding:1.1,lineColor:[120,120,120],lineWidth:.15,textColor:[0,0,0],valign:'middle',overflow:'linebreak'},
+      headStyles:{fillColor:[0,0,0],textColor:[255,255,255],fontStyle:'bold',halign:'center',fontSize:7.2},
+      footStyles:{fillColor:[235,235,235],textColor:[0,0,0],fontStyle:'bold'},
+      columnStyles:{0:{halign:'right',cellWidth:8},1:{cellWidth:17},2:{halign:'center',cellWidth:23,fontStyle:'bold'},3:{halign:'center',cellWidth:21},4:{cellWidth:'auto'},5:{halign:'center',cellWidth:17},6:{halign:'right',cellWidth:18},7:{halign:'right',cellWidth:16},8:{halign:'right',cellWidth:19},9:{halign:'right',cellWidth:13},10:{halign:'center',cellWidth:14},11:{cellWidth:44,fontSize:6.6}},
+      didParseCell:d=>{ if(d.section==='body'){ const m=meta[d.row.index]; if(m==='op') d.cell.styles.fillColor=[255,245,157]; if((d.column.index===8||d.column.index===9)&&String(d.cell.raw).startsWith('(')) d.cell.styles.textColor=[200,0,0]; if(d.column.index===11) d.cell.styles.textColor=[180,82,10]; }
+        if(d.section==='foot'&&d.column.index>=6) d.cell.styles.halign='right'; if(d.section==='foot'&&(d.column.index===8||d.column.index===9)) d.cell.styles.textColor=[200,0,0]; },
+      didDrawPage:()=>{ const pg=doc.internal.getNumberOfPages(); doc.setFontSize(7); doc.setTextColor(110); doc.text('Halaman '+pg,287,205,{align:'right'}); doc.setTextColor(0); }});
+    const fn=`Rekap PO Folding ${isoDate(new Date())}${$('rkCust').value?' '+$('rkCust').value:''}.pdf`, blob=doc.output('blob');
+    const dl=window.claude&&window.claude.use?await window.claude.use('downloads').catch(()=>null):null;
+    if(dl){ try{ await dl.save({filename:fn,data:blob}); toast('PDF tersimpan ✓'); }catch(e){ if(e&&e.code==='declined') toast('Unduhan dibatalkan.'); else throw new Error((e&&e.message)||'Unduhan tidak tersedia'); } }
+    else doc.save(fn);
+  }catch(e){ toast('PDF gagal dibuat: '+((e&&e.message)||e),true); }
+  btn.disabled=false; btn.textContent=lbl; }
+$('rkPrint').onclick=rekapPDF;
 /* ======================= SIMPAN URUTAN ANTREAN OTOMATIS ======================= */
 let QT=null, QSAVING=false;
 const qKey=q=>q.po+'|'+q.item;
