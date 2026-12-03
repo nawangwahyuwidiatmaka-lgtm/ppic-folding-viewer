@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 html,body{margin:0;padding:0}
 /*__PP1CSS__*/
@@ -15,24 +15,39 @@ html,body{margin:0;padding:0}
 </style>
 </head>
 <body>
+<div class="app">
+<aside class="side" id="side">
+  <div class="side-brand"><span class="sb-logo"><img src="__LOGO__" alt="Logo IGP"></span><div><b>Folding Control Board</b><small>PPIC · IGP Sleman · Folding</small></div></div>
+  <div class="side-h">Menu</div>
+  <nav class="snav" id="snav" aria-label="Menu"><a href="#ringkasan" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Ringkasan</span></a><a href="#po"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>PO &amp; Status</span><b class="nb" id="nbPO" hidden></b></a><a href="#rekap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg><span>Rekap PO</span></a><a href="#kendala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3zM12 10v4M12 17h.01"/></svg><span>Kendala</span><b class="nb" id="nbKd" hidden></b></a><a href="#kapasitas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg><span>Loading</span></a><a href="#antrean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg><span>Antrean</span><b class="nb" id="nbQ" hidden></b></a><a href="#harga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8zM7.5 7.5h.01"/></svg><span>Harga</span></a><a href="#tba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg><span>TBA</span></a><a href="#input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Input Output</span></a><a href="#orderbaru"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span>Order Baru</span></a><a href="#aturan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7M18 4v4M14 16v4"/></svg><span>Aturan</span></a></nav>
+  <div class="side-h">Tools</div>
+  <div class="side-tools">
+    <button type="button" class="sbtn pri" id="railO" aria-expanded="false" title="Buka panel parameter simulasi">⚙ <span class="bt">Parameter simulasi</span><b class="nb" id="nbPar" hidden>•</b></button>
+    <button type="button" class="sbtn" id="bReload" title="Ambil ulang data dari Google Sheet">⟳ <span class="bt">Muat ulang</span></button>
+    <button type="button" class="sbtn warn" id="bReset" title="Kembalikan simulasi ke data Sheet">↺ <span class="bt">Reset ke data Sheet</span></button>
+    <button type="button" class="sbtn" id="bTheme" aria-label="Ganti mode terang/gelap" title="Ganti mode terang/gelap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg> <span class="bt">Mode terang/gelap</span></button>
+  </div>
+  <div class="side-foot"><button type="button" class="side-mini-b" id="sideMini" title="Ciutkan / lebarkan menu">« <span class="bt">Ciutkan menu</span></button><small>Terhubung ke Google Sheets</small></div>
+</aside>
+<div class="side-scrim" id="sideScrim" hidden></div>
+<div class="rail-scrim" id="railScrim" hidden></div>
+<div class="appmain">
 <header class="top">
   <div class="top-in">
-    <div class="idn"><img src="__LOGO__" alt="Logo IGP"><div><h1>Control Board Folding</h1><small>PPIC · PT IGP Internasional Sleman</small></div></div>
-    <span class="asof"><span class="live" id="liveDot"></span><span id="srcTxt">Memuat data…</span> · <span id="scen">Sesuai Sheet</span></span>
+    <button type="button" class="sbtn burger" id="sideTg" aria-label="Buka menu">☰</button>
+    <div class="ph"><h1 id="phT">Ringkasan</h1><small id="phS">Planning dan controlling folding · terhubung ke Google Sheet Master Folding</small></div>
     <span class="spacer"></span>
-    <button type="button" class="btn ghost icon" id="bTheme" aria-label="Ganti mode terang/gelap" title="Ganti mode terang/gelap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
-    <button type="button" class="btn ghost" id="bReload" title="Ambil ulang data dari Google Sheet">⟳ <span class="bt">Muat ulang</span></button>
-    <button type="button" class="btn upd" id="bReset" title="Kembalikan simulasi ke data Sheet">↺ <span class="bt">Reset ke data Sheet</span></button>
+    <span class="asof"><span class="live" id="liveDot"></span><span id="srcTxt">Memuat data…</span> · <span id="scen">Sesuai Sheet</span></span>
   </div>
   <div class="top-in tabrow">
+    <div class="chips" id="hChips"></div>
     <div class="gs" id="gs" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gsQ" type="search" placeholder="Cari PO, item / DPCI, program, customer…" autocomplete="off" aria-label="Cari di dashboard" aria-controls="gsList" aria-expanded="false"><kbd>/</kbd><div class="gs-list" id="gsList" role="listbox" hidden></div></div>
-    <nav class="tabs" id="snav" aria-label="Navigasi bagian"><a href="#ringkasan" class="on">Ringkasan</a><a href="#po">PO &amp; Status</a><a href="#rekap">Rekap PO</a><a href="#kendala">Kendala</a><a href="#kapasitas">Loading</a><a href="#antrean">Antrean</a><a href="#harga">Harga</a><a href="#tba">TBA</a><a href="#input">Input Output</a><a href="#orderbaru">Order Baru</a><a href="#aturan">Aturan</a></nav>
   </div>
 </header>
-<div class="hero"><div class="hero-in" id="hero"></div></div>
+<div class="hero" data-sec="ringkasan"><div class="hero-in" id="hero"></div></div>
 <div class="wrap">
-  <section class="lede" id="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p></section>
-  <section class="now-wrap" id="bulanini" aria-label="Bulan ini"><div class="now-g">
+  <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p></section>
+  <section class="now-wrap" id="bulanini" data-sec="ringkasan" aria-label="Bulan ini"><div class="now-g">
     <div class="now-p" id="nowG"></div><div class="now-p" id="nowT"></div><div class="now-p" id="nowC"></div>
   </div></section>
 
@@ -40,7 +55,6 @@ html,body{margin:0;padding:0}
 
   <div id="banner"></div>
   <div class="layout">
-    <button type="button" class="rail-open" id="railO" aria-label="Buka panel parameter simulasi" title="Buka parameter simulasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Parameter</span></button>
     <aside class="rail" aria-label="Parameter simulasi">
       <div class="rail-head"><h2>Parameter simulasi</h2><span class="xl" id="chgCount">Sesuai Sheet</span><button type="button" class="rail-x" id="railX" aria-label="Tutup panel parameter" title="Tutup panel (tampilan lebih lebar)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
       <div id="controls"></div>
@@ -50,9 +64,9 @@ html,body{margin:0;padding:0}
       </div>
     </aside>
     <main>
-      <section class="kpis" id="kpis" aria-label="Indikator utama"></section>
+      <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"></section>
 
-      <section class="card" id="po">
+      <section class="card" id="po" data-sec="po">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg></span><div><h2>PO &amp; status</h2><p>Ringkasan per PO hasil simulasi. Klik baris untuk melihat detail item<span class="ed-only">, lalu Ubah PO untuk mengoreksi data</span>. PO TBA ada di bagian Tampungan TBA.</p></div></div>
           <div class="toolbar flt"><select id="poMonth" title="Bulan SW"><option value="">Semua bulan SW</option></select><select id="poCust" title="Customer"><option value="">Semua customer</option></select><select id="poStat" title="Status"><option value="OPEN" selected title="On progress + belum produksi">Belum closed</option><option value="">Semua status</option><option>BELUM PRODUKSI</option><option>ON PROGRESS</option><option>CLOSED</option></select><select id="poFilter" title="Risiko"><option value="">Semua risiko</option><option>Terlambat</option><option>Tertahan kendala</option><option>Mepet</option><option>Aman</option><option>Selesai</option></select><input id="poSearch" placeholder="Cari PO / customer / item (DPCI)" style="width:230px"><button type="button" class="btn sm sec" id="poClr" hidden>Reset filter</button></div>
@@ -61,7 +75,7 @@ html,body{margin:0;padding:0}
         <div class="tw"><table id="poTbl"></table></div>
       </section>
 
-      <section class="card" id="rekap">
+      <section class="card" id="rekap" data-sec="rekap">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span><div><h2>Rekap PO untuk produksi</h2><p>Daftar PO per item diurutkan dari SW terdekat, siap dicetak dan dibagikan ke produksi. BLC = sisa yang belum diproduksi.</p></div></div>
           <div class="toolbar"><select id="rkCust" aria-label="Customer"><option value="">Semua customer</option></select><select id="rkSt" aria-label="Status"><option value="OPEN">Belum closed</option><option value="BP">Belum produksi</option><option value="OP">On progress</option><option value="">Semua (termasuk closed)</option></select><select id="rkGrp" aria-label="Pemisah"><option value="item">Pisah per item</option><option value="sw">Pisah per tanggal SW</option><option value="po">Pisah per PO</option><option value="">Tanpa pemisah</option></select><input id="rkQ" placeholder="Cari PO / item / program" style="width:170px"><label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="rkKd" checked> Catatan kendala</label><button type="button" class="btn pri sm" id="rkPrint">Unduh PDF</button></div>
@@ -70,7 +84,7 @@ html,body{margin:0;padding:0}
         <div class="tw rk-wrap" style="max-height:680px"><div class="rk-ph" id="rkHead"></div><table id="rkTbl" class="rk-tbl"></table></div>
       </section>
 
-      <section class="card" id="kendala">
+      <section class="card" id="kendala" data-sec="kendala">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span><div><h2>Kendala produksi per item</h2><p>Item dengan order outstanding yang belum bisa jalan, dikelompokkan per DPCI. Isi penyebab dan perkiraan supply; ringkasan dan dampaknya terhitung otomatis.</p></div></div>
           <div class="toolbar"><select id="kdScope" aria-label="Cakupan"><option value="bp">Item belum produksi</option><option value="kd">Hanya yang punya kendala</option><option value="all">Semua item outstanding</option></select><select id="kdKat" aria-label="Kategori"><option value="">Semua kategori</option></select><input id="kdQ" placeholder="Cari item / PO / program" style="width:180px"><button type="button" class="btn sm" id="kdPrint">Cetak</button></div>
@@ -82,7 +96,7 @@ html,body{margin:0;padding:0}
         <div class="tw" style="max-height:640px"><table id="kdlTbl"></table></div>
       </section>
 
-      <section class="card" id="kapasitas">
+      <section class="card" id="kapasitas" data-sec="kapasitas">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/><path d="M3 9h18" stroke-dasharray="2 2"/></svg></span><div><h2>Order vs kapasitas &amp; level loading</h2><p id="capSub"></p></div></div>
           <div class="seg" role="group" aria-label="Dasar beban"><button type="button" data-llb="sw" class="on">Beban per bulan SW</button><button type="button" data-llb="plan">Beban sesuai jadwal</button></div>
@@ -106,12 +120,12 @@ html,body{margin:0;padding:0}
         </details>
       </section>
 
-      <section class="card" id="harian">
+      <section class="card" id="harian" data-sec="kapasitas">
         <div class="card-h"><div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg></span><div><h2>Output harian</h2><p>Total pack per tanggal dari Log_Output, 20 hari terakhir. Alokasi TBA tidak dihitung karena netral.</p></div></div></div>
         <div class="bars" id="daily"></div>
       </section>
 
-      <section class="card" id="antrean">
+      <section class="card" id="antrean" data-sec="antrean">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><div><h2>Antrean produksi</h2><p>Panah mengubah urutan, dan perubahannya otomatis tersimpan ke Jadwal_Produksi di Google Sheet. Isi Pola, MP, Eff, Setup hanya untuk pengecualian baris; kosong = ikut aturan atau default.</p></div></div>
           <div class="legend"><span class="pill ok">Aman</span><span class="pill warn">Mepet</span><span class="pill late">Terlambat</span></div>
@@ -119,7 +133,7 @@ html,body{margin:0;padding:0}
         <div class="toolbar pad" style="padding-top:0;justify-content:space-between"><p class="mini" id="qHid" style="margin:0"></p><span class="mini" id="qSave"></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" id="qSortSW" title="Urutkan semua item aktif dari SW terdekat">Urutkan sesuai SW</button><input id="qSearch" placeholder="Cari item (DPCI) / PO / program" style="width:240px"></span></div><div class="tw"><table id="qTbl"></table></div>
       </section>
 
-      <section class="card" id="harga">
+      <section class="card" id="harga" data-sec="harga">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.6"/></svg></span><div><h2>Item tanpa harga</h2><p>Baris order yang belum punya harga SO maupun harga Master_Item, sehingga nilainya belum ikut terhitung. Harga bisa diisi dari kolom FCA Cost (tersembunyi) di file rekap PO.</p></div></div>
           <div class="toolbar"><select id="hgScope" aria-label="Cakupan"><option value="os">Masih ada sisa</option><option value="all">Semua baris</option></select><input id="hgQ" placeholder="Cari item / PO / program" style="width:180px"></div>
@@ -135,7 +149,7 @@ html,body{margin:0;padding:0}
         <p class="note" style="padding:0 16px 14px;margin:0">Harga estimasi = FCA Cost (USD/pack) × kurs. Kurs bawaan dihitung dari item yang sudah punya harga dan FCA Cost; bisa diubah sebelum disimpan. Disimpan ke kolom Harga/Pack Master_Item dengan sumber "FCA × kurs (estimasi)", lalu otomatis dipakai Recap_Order bila harga SO belum ada.</p>
       </section>
 
-      <section class="card" id="tba">
+      <section class="card" id="tba" data-sec="tba">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span><div><h2>Tampungan TBA</h2><p>Output yang dikerjakan sebelum ada PO resmi. Saldo bertambah dari input output ke PO TBA, dan berkurang saat dialokasikan ke PO resmi.</p></div></div>
           <div class="toolbar"><label class="mini" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tbaAll"> Tampilkan saldo 0</label><input id="tbaQ" placeholder="Cari item / program" style="width:170px"></div>
@@ -147,7 +161,7 @@ html,body{margin:0;padding:0}
         <div class="tw" style="max-height:300px"><table id="tbaHist"></table></div>
       </section>
 
-      <section class="card" id="input">
+      <section class="card" id="input" data-sec="input">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><h2>Input output produksi</h2><p>Ketik item, lalu isi qty Shift 1 dan Shift 2 untuk tiap PO outstanding item itu. Qty negatif untuk koreksi. Tersimpan ke Log_Output dan tercatat di Riwayat_Input.</p></div></div>
         </div>
@@ -166,7 +180,7 @@ html,body{margin:0;padding:0}
         <div class="tw" style="max-height:340px"><table id="qLog"></table></div>
       </section>
 
-      <section class="card" id="orderbaru">
+      <section class="card" id="orderbaru" data-sec="orderbaru">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span><div><h2>Order baru</h2><p>Masuk ke Recap_Order, antrean Jadwal_Produksi (disisipkan sesuai urutan SW), dan Ringkasan_PO. Item yang belum ada juga masuk Master_Item.</p></div></div>
         </div>
@@ -198,7 +212,7 @@ html,body{margin:0;padding:0}
         <datalist id="custList"></datalist><datalist id="itemList"></datalist>
       </section>
 
-      <section class="card" id="aturan">
+      <section class="card" id="aturan" data-sec="aturan">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg></span><div><h2>Aturan kelompok</h2><p>Satu aturan berlaku untuk semua baris yang cocok. Filter kosong = semua; beberapa nilai dipisah koma; Program cukup sebagian teks. Bila beberapa aturan cocok, yang paling bawah dipakai.</p></div></div>
           <button type="button" class="btn sm" id="bAddRule">+ Aturan</button>
@@ -228,6 +242,7 @@ html,body{margin:0;padding:0}
     </main>
   </div>
 </div>
+</div></div>
 <div id="tip" hidden></div>
 <div class="dlg" id="oiDlg" hidden><div class="dlg-b oi-m" role="dialog" aria-modal="true" aria-labelledby="oiT">
   <div class="oi-mh"><div><h3 id="oiT"></h3><div class="mini" id="oiSub"></div></div><button type="button" class="mv" id="oiX" aria-label="Tutup">×</button></div>
@@ -682,8 +697,15 @@ function update(){
   const diffs=diffInfo();
   $('chgCount').textContent=diffs.length?diffs.length+' perubahan':'Sesuai Sheet'; $('chgCount').className='xl'+(diffs.length?' changed':'');
   $('scen').textContent=diffs.length?'Skenario simulasi':'Sesuai Sheet'; $('liveDot').className='live'+(diffs.length?' chg':'');
-  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules();
+  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderHarga(); renderTBA(); renderRQ(); renderCap(); renderDaily(); renderRules(); navBadges(diffs);
 }
+function navBadges(diffs){ const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; e.hidden=!v; e.textContent=v||''; e.classList.toggle('bad',!!bad); };
+  try{ const pos=poSummary(SIM.rows,ST.params).filter(p=>p.status!=='CLOSED'), late=pos.filter(p=>p.risk==='Terlambat'||p.risk==='Tertahan kendala').length;
+    nb('nbPO',late,true); nb('nbQ',SIM.rows.filter(r=>r.q.sisa>0).length,false);
+    const KK=D.kendala||{}; nb('nbKd',Object.values(KK).filter(k=>KD_OPEN(k.status)&&D.recap.some(r=>r.item===k.item&&r.sisa>0&&!isTamp(r))).length,true);
+    nb('nbPar',diffs&&diffs.length?diffs.length:0,false);
+    const ch=$('hChips'); if(ch){ const os=pos; ch.innerHTML=[['PO aktif',os.length],['Sisa',nf.format(os.reduce((a,p)=>a+p.sisa,0))+' pack'],['Terlambat/tertahan',late]].map(x=>`<span class="hc">${x[0]} <b>${x[1]}</b></span>`).join(''); }
+  }catch(e){} }
 function stats(sim,P){ const pos=poSummary(sim.rows,P), os=pos.filter(p=>p.status!=='CLOSED');
   return {pos,os,kdb:os.filter(p=>p.risk==='Tertahan kendala').length,late:os.filter(p=>p.risk==='Terlambat').length,warn:os.filter(p=>p.risk==='Mepet').length,fin:Math.max(0,...sim.rows.filter(r=>r.q.sisa>0).map(r=>r.end))}; }
 function renderHero(){
@@ -1702,13 +1724,12 @@ function setData(d){
 const withMaster=s=>Object.assign({},s,{masterMap:D.masterMap});
 const canEditUI=()=>(ROLE==='owner'||ROLE==='editor')&&!!D;
 function applyRole(){
-  if(RAIL_PREF==null) setRail(!canEditUI(),false);
   const ed=canEditUI();
   CAN_EDIT=ed;
   document.body.classList.toggle('ro',!ed);
   ['bSave','bOut','bOrd','bReset','bAddRule','bAddOrd'].forEach(id=>{ const el=$(id); if(el) el.hidden=!ed; });
   $('bBase').hidden=!(ROLE==='owner'&&LIVE);
-  ['input','orderbaru','aturan'].forEach(id=>{ $(id).hidden=!ed; const a=document.querySelector(`#snav a[href="#${id}"]`); if(a) a.hidden=!ed; }); if($('qSortSW')) $('qSortSW').hidden=!ed;
+  ['input','orderbaru','aturan'].forEach(id=>{ $(id).hidden=!ed; const a=document.querySelector(`#snav a[href="#${id}"]`); if(a) a.hidden=!ed; }); if($('qSortSW')) $('qSortSW').hidden=!ed; if(!ed&&['input','orderbaru','aturan'].includes(CUR_SEC)) showSec('ringkasan');
   document.querySelector('.rail-foot').hidden=!ed;
   document.querySelector('.rail-head h2').textContent=ed?'Parameter simulasi':'Parameter jadwal';
   const direct=ROLE==='owner'&&LIVE;
@@ -2048,12 +2069,33 @@ async function xlsxRead(buf){
 }
 
 /* ======================= PANEL PARAMETER BISA DITUTUP ======================= */
-let RAIL_PREF=null; try{ RAIL_PREF=localStorage.getItem('pcbf_rail'); }catch(e){}
-function setRail(off,save){ document.body.classList.toggle('rail-off',off); $('railO').setAttribute('aria-expanded',String(!off)); if(save){ RAIL_PREF=off?'off':'on'; try{ localStorage.setItem('pcbf_rail',RAIL_PREF); }catch(e){} } window.dispatchEvent(new Event('resize')); }
-$('railX').onclick=()=>{ setRail(true,true); $('railO').focus(); };
-$('railO').onclick=()=>{ setRail(false,true); $('railX').focus(); };
-if(RAIL_PREF==='off') setRail(true,false);
-
+let RAIL_PREF=null;
+function setRail(off){ document.body.classList.toggle('rail-shown',!off); $('railScrim').hidden=off; $('railO').setAttribute('aria-expanded',String(!off)); }
+$('railX').onclick=()=>{ setRail(true); $('railO').focus(); };
+$('railO').onclick=()=>{ setRail(document.body.classList.contains('rail-shown')); if(document.body.classList.contains('rail-shown')) $('railX').focus(); };
+$('railScrim').onclick=()=>setRail(true);
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.classList.contains('rail-shown')) setRail(true); });
+/* ======================= MENU SAMPING & TAMPILAN PER BAGIAN ======================= */
+let SIDE_MINI=false; try{ SIDE_MINI=localStorage.getItem('pcbf_side')==='mini'; }catch(e){}
+function setMini(m){ SIDE_MINI=m; document.body.classList.toggle('side-mini',m); $('sideMini').firstChild.textContent=m?'» ':'« '; try{ localStorage.setItem('pcbf_side',m?'mini':'full'); }catch(e){} setTimeout(()=>dispatchEvent(new Event('resize')),220); }
+$('sideMini').onclick=()=>setMini(!SIDE_MINI); setMini(SIDE_MINI);
+const sideOpen=o=>{ document.body.classList.toggle('side-open',o); $('sideScrim').hidden=!o; };
+$('sideTg').onclick=()=>sideOpen(!document.body.classList.contains('side-open')); $('sideScrim').onclick=()=>sideOpen(false);
+let CUR_SEC='ringkasan';
+const SEC_SUB={ringkasan:'Planning dan controlling folding · terhubung ke Google Sheet Master Folding'};
+function showSec(id,noScroll){ const a=document.querySelector(`#snav a[href="#${id}"]`); if(!a||a.hidden) id='ringkasan';
+  CUR_SEC=id; document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
+  document.querySelectorAll('#snav a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
+  const sec=id==='ringkasan'?null:$(id), h=sec&&sec.querySelector('.card-h h2'), p=sec&&sec.querySelector('.card-h p');
+  $('phT').textContent=h?h.textContent:(document.querySelector(`#snav a[href="#${id}"] span`)||{}).textContent||'Ringkasan';
+  $('phS').textContent=SEC_SUB[id]||(p?p.textContent:'');
+  sideOpen(false); if(!noScroll) scrollTo({top:0});
+  try{ history.replaceState(null,'','#'+id); }catch(e){}
+  setTimeout(()=>{ dispatchEvent(new Event('resize')); },30); }
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const id=a.getAttribute('href').slice(1); if(document.querySelector(`#snav a[href="#${id}"]`)){ e.preventDefault(); showSec(id); } });
+{ const siv=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(o){ const sec=this.closest&&this.closest('[data-sec]'); if(sec&&sec.classList.contains('sec-off')){ showSec(sec.dataset.sec,true); return setTimeout(()=>siv.call(this,o),40); } return siv.call(this,o); }; }
+showSec((location.hash||'').slice(1)||'ringkasan',true);
+addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>4),{passive:true});
 $('llDet').addEventListener('toggle',()=>{ if($('llDet').open&&SIM) renderCap(); });
 /* ======================= PENCARIAN GLOBAL ======================= */
 (function(){ const inp=$('gsQ'), box=$('gsList'); let res=[], sel=-1;
@@ -2066,7 +2108,7 @@ $('llDet').addEventListener('toggle',()=>{ if($('llDet').open&&SIM) renderCap();
     items.map(it=>{ const m=D.masterMap[it]||{}, rs=D.recap.filter(r=>r.item===it); return {it,prog:m.program||(rs[0]||{}).program||'',sisa:rs.filter(r=>!isTamp(r)).reduce((a,r)=>a+(r.sisa||0),0),n:rs.filter(r=>r.sisa>0&&!isTamp(r)).length}; })
       .filter(x=>(x.it+' '+x.it.replace(/-/g,'')+' '+x.prog).toLowerCase().includes(ql)).sort((a,b)=>b.sisa-a.sisa).slice(0,8)
       .forEach(x=>out.push({g:'Item / DPCI',t:x.it,d:`${x.prog.replace(/^D53\s*/,'')} · ${x.n} PO outstanding · sisa ${nf.format(x.sisa)}`,tag:x.sisa>0?'':'selesai',go:()=>openKD('item:'+x.it)}));
-    secs.filter(a=>!a.hidden&&a.textContent.toLowerCase().includes(ql)).forEach(a=>out.push({g:'Menu',t:a.textContent,d:'Pindah ke bagian ini',go:()=>{ const el=document.querySelector(a.getAttribute('href')); if(el) el.scrollIntoView({behavior:'smooth'}); }}));
+    secs.filter(a=>!a.hidden&&a.textContent.toLowerCase().includes(ql)).forEach(a=>out.push({g:'Menu',t:a.textContent,d:'Pindah ke bagian ini',go:()=>showSec(a.getAttribute('href').slice(1))}));
     return out; }
   function draw(){ const q=inp.value.trim(); if(!q){ box.hidden=true; inp.setAttribute('aria-expanded','false'); return; }
     res=search(q); const ql=q.toLowerCase(); let g='';
@@ -2265,8 +2307,7 @@ $('bAddOrd').onclick=()=>{ ORD.push(newOrd()); renderOrd(); }; $('bAddRule').onc
 ['poFilter','poMonth','poCust','poStat'].forEach(id=>$(id).onchange=renderPO); $('poSearch').oninput=renderPO; $('poClr').onclick=()=>{ ['poFilter','poMonth','poCust','poStat','poSearch'].forEach(id=>$(id).value=''); $('poStat').value='OPEN'; renderPO(); };
 $('qSearch').oninput=()=>{ if(SIM) renderQueue(); };
 document.addEventListener('click',e=>{ if(!e.target.closest('.bar')) $('tip').hidden=true; });
-const secs=[...document.querySelectorAll('#snav a')];
-addEventListener('scroll',()=>{ let cur=secs[0]; secs.forEach(a=>{ const s=document.querySelector(a.getAttribute('href')); if(s&&s.getBoundingClientRect().top<160) cur=a; }); secs.forEach(a=>a.classList.toggle('on',a===cur)); },{passive:true});
+
 
 (async function start(){
   $('srcTxt').innerHTML='Menyambungkan…';
