@@ -662,3 +662,21 @@ main{padding-left:0!important}
 @media print{.side,.side-scrim,.rail-scrim{display:none!important}.app{display:block}}
 [data-theme=dark] .top{background:color-mix(in srgb,var(--surface) 85%,transparent)!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top{background:color-mix(in srgb,var(--surface) 85%,transparent)!important}}
+/* ---- Lini antrean ---- */
+.q-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 14px}
+.ql{--lc:var(--accent);display:grid;gap:3px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--lc);border-radius:14px;padding:12px 14px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.ql.l-1{--lc:#0e9aa7}.ql.l-2{--lc:#6a4fe0}
+.ql:hover{box-shadow:0 8px 20px -12px rgba(16,24,40,.3)}
+.ql.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 35%,transparent)}
+.ql-h{display:flex;align-items:center;gap:8px}.ql-h b{font:700 14px var(--f-body)}
+.ql-bad{font-style:normal;font-size:11px;font-weight:700;color:var(--late);background:var(--late-soft);border-radius:999px;padding:1px 8px;margin-left:auto}
+.ql-v{font:700 24px/1.15 var(--f-display)}.ql-v small{font:500 12.5px var(--f-body);color:var(--muted)}
+.ql-d,.ql-r{font-size:12px;color:var(--muted)}.ql-m{font-size:12px;color:var(--ink-2)}.ql-m b{color:var(--ink)}
+#qTbl tr.lane-h td{background:color-mix(in srgb,var(--lc,var(--accent)) 10%,var(--surface))!important;border-top:2px solid var(--lc,var(--accent));padding:7px 12px}
+#qTbl tr.lane-h.l-0{--lc:var(--accent)}#qTbl tr.lane-h.l-1{--lc:#0e9aa7}#qTbl tr.lane-h.l-2{--lc:#6a4fe0}
+#qTbl tr.lane-h b{font:700 13px var(--f-body);color:var(--lc);margin-right:10px}#qTbl tr.lane-h span{font-size:12px;color:var(--muted)}
+.lane-t{display:inline-block;margin-left:6px;font:700 10px var(--f-body);letter-spacing:.03em;background:color-mix(in srgb,#6a4fe0 14%,var(--surface));color:#6a4fe0;border-radius:999px;padding:1px 7px;vertical-align:1px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--muted);font:600 12px var(--f-body);padding:5px 11px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+@media (max-width:900px){.q-lanes{grid-template-columns:1fr}}

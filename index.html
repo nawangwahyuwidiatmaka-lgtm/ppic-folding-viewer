@@ -912,6 +912,24 @@ main{padding-left:0!important}
 @media print{.side,.side-scrim,.rail-scrim{display:none!important}.app{display:block}}
 [data-theme=dark] .top{background:color-mix(in srgb,var(--surface) 85%,transparent)!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top{background:color-mix(in srgb,var(--surface) 85%,transparent)!important}}
+/* ---- Lini antrean ---- */
+.q-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 14px}
+.ql{--lc:var(--accent);display:grid;gap:3px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--lc);border-radius:14px;padding:12px 14px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.ql.l-1{--lc:#0e9aa7}.ql.l-2{--lc:#6a4fe0}
+.ql:hover{box-shadow:0 8px 20px -12px rgba(16,24,40,.3)}
+.ql.on{border-color:var(--lc);box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 35%,transparent)}
+.ql-h{display:flex;align-items:center;gap:8px}.ql-h b{font:700 14px var(--f-body)}
+.ql-bad{font-style:normal;font-size:11px;font-weight:700;color:var(--late);background:var(--late-soft);border-radius:999px;padding:1px 8px;margin-left:auto}
+.ql-v{font:700 24px/1.15 var(--f-display)}.ql-v small{font:500 12.5px var(--f-body);color:var(--muted)}
+.ql-d,.ql-r{font-size:12px;color:var(--muted)}.ql-m{font-size:12px;color:var(--ink-2)}.ql-m b{color:var(--ink)}
+#qTbl tr.lane-h td{background:color-mix(in srgb,var(--lc,var(--accent)) 10%,var(--surface))!important;border-top:2px solid var(--lc,var(--accent));padding:7px 12px}
+#qTbl tr.lane-h.l-0{--lc:var(--accent)}#qTbl tr.lane-h.l-1{--lc:#0e9aa7}#qTbl tr.lane-h.l-2{--lc:#6a4fe0}
+#qTbl tr.lane-h b{font:700 13px var(--f-body);color:var(--lc);margin-right:10px}#qTbl tr.lane-h span{font-size:12px;color:var(--muted)}
+.lane-t{display:inline-block;margin-left:6px;font:700 10px var(--f-body);letter-spacing:.03em;background:color-mix(in srgb,#6a4fe0 14%,var(--surface));color:#6a4fe0;border-radius:999px;padding:1px 7px;vertical-align:1px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--muted);font:600 12px var(--f-body);padding:5px 11px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+@media (max-width:900px){.q-lanes{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -1031,7 +1049,8 @@ main{padding-left:0!important}
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><div><h2>Antrean produksi</h2><p>Panah mengubah urutan, dan perubahannya otomatis tersimpan ke Jadwal_Produksi di Google Sheet. Isi Pola, MP, Eff, Setup hanya untuk pengecualian baris; kosong = ikut aturan atau default.</p></div></div>
           <div class="legend"><span class="pill ok">Aman</span><span class="pill warn">Mepet</span><span class="pill late">Terlambat</span></div>
         </div>
-        <div class="toolbar pad" style="padding-top:0;justify-content:space-between"><p class="mini" id="qHid" style="margin:0"></p><span class="mini" id="qSave"></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" id="qSortSW" title="Urutkan semua item aktif dari SW terdekat">Urutkan sesuai SW</button><input id="qSearch" placeholder="Cari item (DPCI) / PO / program" style="width:240px"></span></div><div class="tw"><table id="qTbl"></table></div>
+        <div class="q-lanes" id="qLanes"></div>
+        <div class="toolbar pad" style="padding-top:0;justify-content:space-between"><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="seg" id="qLaneSeg" role="tablist" aria-label="Lini"></span><p class="mini" id="qHid" style="margin:0"></p></span><span class="mini" id="qSave"></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn sm" id="qSortSW" title="Urutkan semua item aktif dari SW terdekat">Urutkan sesuai SW</button><input id="qSearch" placeholder="Cari item (DPCI) / PO / program" style="width:240px"></span></div><div class="tw"><table id="qTbl"></table></div>
       </section>
 
       <section class="card" id="harga" data-sec="harga">
@@ -1678,16 +1697,27 @@ function renderGantt(){
 
 /* ======================= ANTREAN ======================= */
 function polaOpts(v,blankLbl){ return `<option value="">${blankLbl}</option>`+ST.pola.map(p=>`<option ${p.name===v?'selected':''}>${esc(p.name)}</option>`).join(''); }
+let Q_LANE='', LN={};
+function laneHdr(l,ed){ const ncol=ed?10:8; return `<tr class="lane-h l-${laneRank(l)}"><td colspan="${ncol}"><b>${LANE_LBL[l]}</b><span>${laneDesc(l)}</span></td></tr>`; }
+function laneDesc(l){ return l==='INLINE'?'CT ≥ 30 sheet · 1 step · Banded':l==='GC NON TISSUE'?'Lini non-tissue di Master_Item':'Lini tissue & gifttag'; }
+function renderLanes(ACT){ const S={}; LANES.forEach(l=>S[l]={n:0,sisa:0,jam:0,end:null,late:0,mat:{}});
+  ACT.forEach(i=>{ const r=SIM.rows[i], x=S[r.q.lini]||S['GC TISSUE']; x.n++; x.sisa+=r.q.sisa; x.jam+=r.dur; x.end=Math.max(x.end||0,r.end); if(r.status==='Terlambat') x.late++; if(r.q.lini==='INLINE'){ const w=matW(D.masterMap[r.q.item])||'?'; x.mat[w]=(x.mat[w]||0)+r.q.sisa; } });
+  $('qLanes').innerHTML=LANES.map(l=>{ const x=S[l], on=Q_LANE===l;
+    return `<button type="button" class="ql l-${laneRank(l)} ${on?'on':''}" data-lane="${l}" aria-pressed="${on}"><span class="ql-h"><b>${LANE_LBL[l]}</b>${x.late?`<i class="ql-bad">${x.late} terlambat</i>`:''}</span><span class="ql-v">${x.n}<small> item · ${nf.format(x.sisa)} pack</small></span><span class="ql-d">${x.n?`${nf1.format(x.jam)} jam · selesai ${fDT(x.end)}`:'Belum ada item aktif'}</span>${l==='INLINE'&&Object.keys(x.mat).length?`<span class="ql-m">${Object.entries(x.mat).sort().map(([w,v])=>`Material ${esc(w)}: <b>${nf.format(v)}</b>`).join(' · ')}</span>`:''}<span class="ql-r">${laneDesc(l)}</span></button>`; }).join('');
+  $('qLanes').querySelectorAll('[data-lane]').forEach(b=>b.onclick=()=>{ Q_LANE=Q_LANE===b.dataset.lane?'':b.dataset.lane; renderQueue(); });
+  $('qLaneSeg').innerHTML=['',...LANES].map(l=>`<button type="button" class="${Q_LANE===l?'on':''}" data-ls="${l}">${l?LANE_LBL[l]:'Semua'}</button>`).join('');
+  $('qLaneSeg').querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{ Q_LANE=b.dataset.ls; renderQueue(); }); }
 function renderQueue(){
   const bEnd={}; if(BASE) BASE.rows.forEach(r=>bEnd[r.q.po+'|'+r.q.item]=r.end);
-  const ed=canEditUI(); const qq=($('qSearch').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean); const ACT=SIM.rows.map((r,i)=>i).filter(i=>SIM.rows[i].q.sisa>0); const VIS=ACT.filter(i=>{ const q=SIM.rows[i].q; return !qq.length||qq.every(w=>(q.item+' '+q.po+' '+(q.program||'')+' '+(q.cust||'')).toLowerCase().includes(w)); }); const hid=SIM.rows.length-VIS.length;
+  const ed=canEditUI(); const qq=($('qSearch').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean); const ACT=SIM.rows.map((r,i)=>i).filter(i=>SIM.rows[i].q.sisa>0); const VIS=ACT.filter(i=>{ const q=SIM.rows[i].q; return (!Q_LANE||q.lini===Q_LANE)&&(!qq.length||qq.every(w=>(q.item+' '+q.po+' '+(q.program||'')+' '+(q.cust||'')).toLowerCase().includes(w))); }); const hid=SIM.rows.length-VIS.length; renderLanes(ACT);
   $('qHid').textContent=(qq.length?`${VIS.length} dari ${ACT.length} item aktif cocok pencarian`:`${VIS.length} item aktif`)+(SIM.rows.length-ACT.length?` · ${SIM.rows.length-ACT.length} selesai/tampungan disembunyikan`:'')+(qq.length&&ed?' · panah hanya memindah di antara hasil pencarian':'');
   $('qTbl').innerHTML=`<colgroup><col class="c-no"><col class="c-po"><col class="c-sisa">${ed?'<col class="c-pola"><col class="c-ovr">':''}<col class="c-dur"><col class="c-time"><col class="c-sw"><col class="c-gap"><col class="c-st"></colgroup>
   <thead><tr><th>#</th><th>PO · Item</th><th class="r">Sisa</th>${ed?'<th class="c-ed">Pola khusus</th><th class="c-ed">MP · Eff% · Setup</th>':''}<th class="r">Durasi</th><th>Mulai → Selesai</th><th>SW</th><th class="r">Gap</th><th>Status</th></tr></thead><tbody>`+
-  VIS.map((i,k)=>{ const r=SIM.rows[i], q=r.q, o=ORIG.queue.find(x=>x.po===q.po&&x.item===q.item)||{}, oi=ORIG.queue.indexOf(o);
+  (()=>{ LN={}; return ''; })()+VIS.map((i,k)=>{ const r=SIM.rows[i], q=r.q, o=ORIG.queue.find(x=>x.po===q.po&&x.item===q.item)||{}, oi=ORIG.queue.indexOf(o);
     const ch=k=>String(q[k]??'')!==String(o[k]??'')?'chg':''; const be=bEnd[q.po+'|'+q.item]; const d=be!=null?(r.end-be)/HOUR:0;
-    return `<tr class="qrow ${q.sisa<=0?'off':''}" data-qd="${i}" tabindex="0" title="Klik untuk rincian order & kapasitas"><td><div class="qno"><span class="num ${oi!==i?'dlt up':''}">${k+1}</span>${ed?`<span class="qmv"><button class="mv" data-up="${i}" data-to="${k>0?VIS[k-1]:''}" ${k===0?'disabled':''} aria-label="Naik">▲</button><button class="mv" data-dn="${i}" data-to="${k<VIS.length-1?VIS[k+1]:''}" ${k===VIS.length-1?'disabled':''} aria-label="Turun">▼</button></span>`:''}</div></td>
-    <td class="ord"><b>${esc(q.po)}</b><div class="c">${esc(q.item)} · ${esc((q.program||'').replace(/^D53\s*/,''))}</div></td><td class="r num">${nf.format(q.sisa)}<div class="src">${(()=>{ const rr=D.recap.find(x=>x.po===q.po&&x.item===q.item); return rr&&rr.nilai?fRp(rr.nilai):'–'; })()}</div></td>
+    const hdr=(k===0||SIM.rows[VIS[k-1]].q.lini!==q.lini)?laneHdr(q.lini,ed):''; LN[q.lini]=(LN[q.lini]||0)+1;
+    return hdr+`<tr class="qrow ${q.sisa<=0?'off':''}" data-qd="${i}" tabindex="0" title="Klik untuk rincian order & kapasitas"><td><div class="qno"><span class="num ${oi!==i?'dlt up':''}">${LN[q.lini]}</span>${ed?`<span class="qmv"><button class="mv" data-up="${i}" data-to="${k>0&&SIM.rows[VIS[k-1]].q.lini===q.lini?VIS[k-1]:''}" ${!(k>0&&SIM.rows[VIS[k-1]].q.lini===q.lini)?'disabled':''} aria-label="Naik">▲</button><button class="mv" data-dn="${i}" data-to="${k<VIS.length-1&&SIM.rows[VIS[k+1]].q.lini===q.lini?VIS[k+1]:''}" ${!(k<VIS.length-1&&SIM.rows[VIS[k+1]].q.lini===q.lini)?'disabled':''} aria-label="Turun">▼</button></span>`:''}</div></td>
+    <td class="ord"><b>${esc(q.po)}</b>${q.lini==='INLINE'&&matW(D.masterMap[q.item])?`<span class="lane-t">Material ${esc(matW(D.masterMap[q.item]))}</span>`:''}<div class="c">${esc(q.item)} · ${esc((q.program||'').replace(/^D53\s*/,''))}</div></td><td class="r num">${nf.format(q.sisa)}<div class="src">${(()=>{ const rr=D.recap.find(x=>x.po===q.po&&x.item===q.item); return rr&&rr.nilai?fRp(rr.nilai):'–'; })()}</div></td>
     ${ed?`<td class="c-ed"><select class="${ch('pola')}" data-q="${i}" data-k="pola">${polaOpts(q.pola,'(ikut)')}</select></td>
     <td class="c-ed"><div class="ovr"><input type="number" class="${ch('mp')}" data-q="${i}" data-k="mp" value="${q.mp??''}" placeholder="${r.mp}" title="MP (orang)" aria-label="MP"><input type="number" class="${ch('eff')}" data-q="${i}" data-k="eff" value="${q.eff==null?'':Math.round(q.eff*100)}" placeholder="${Math.round(r.eff*100)}" title="Efisiensi %" aria-label="Efisiensi %"><input type="number" step="0.1" class="${ch('setup')}" data-q="${i}" data-k="setup" value="${q.setup??''}" placeholder="${r.setup||0}" title="Setup (jam)" aria-label="Setup jam"></div></td>`:''}
     <td class="r num">${nf1.format(r.dur)} j</td><td class="num qt qt1">${fDT(r.start)} <b>→</b> ${new Date(r.start).toDateString()===new Date(r.end).toDateString()?fDT(r.end).slice(-5):fDT(r.end)}</td>
@@ -2088,14 +2118,28 @@ async function fcToggle(po,isOn){
 /* ======================= SIMPAN URUTAN ANTREAN OTOMATIS ======================= */
 let QT=null, QSAVING=false;
 const qKey=q=>q.po+'|'+q.item;
-function queueChangedVsOrig(){ const a=ORIG.queue, b=ST.queue; if(a.map(qKey).join()!==b.map(qKey).join()) return true;
+function queueChangedVsOrig(){ const a=ORIG.queue, b=ST.queue; if(a.map(qKey).join()!==b.map(qKey).join()||a.map(q=>q.lini).join()!==b.map(q=>q.lini).join()) return true;
   return b.some(q=>{ const o=a.find(x=>qKey(x)===qKey(q))||{}; return ['pola','mp','eff','setup'].some(k=>String(q[k]??'')!==String(o[k]??'')); }); }
-function sortQueueSW(){ const a=ST.queue, act=a.filter(q=>q.sisa>0), rest=a.filter(q=>!(q.sisa>0));
-  const key=q=>q.sw||'9999-12-31', ord=act.map((q,i)=>({q,i})).sort((x,y)=>key(x.q).localeCompare(key(y.q))||x.i-y.i).map(x=>x.q);
-  return ord.concat(rest); }
+/* ======================= LINI ANTREAN: GC TISSUE · GC NON TISSUE · INLINE ======================= */
+const LANES=['GC TISSUE','GC NON TISSUE','INLINE'], LANE_LBL={'GC TISSUE':'GC Tissue','GC NON TISSUE':'GC Non Tissue','INLINE':'Inline'};
+const laneRank=l=>{ const i=LANES.indexOf(l); return i<0?0:i; };
+function laneOf(item,mm){ const m=(mm||(D&&D.masterMap)||{})[item]; if(!m) return 'GC TISSUE';
+  if((+m.ct||0)>=30&&String(m.step??'').trim()==='1'&&/^banded/i.test((m.packing||'').trim())) return 'INLINE';
+  return (!m.lini||/tissue/i.test(m.lini))?'GC TISSUE':'GC NON TISSUE'; }
+function matW(m){ const x=/\/\s*([\d.,]+)\s*x/i.exec((m&&m.material)||''); return x?x[1].replace(',','.'):''; }
+function laneNormalize(Q,mm){ return Q.map((q,i)=>({q:Object.assign(q,{lini:laneOf(q.item,mm)}),i})).sort((a,b)=>laneRank(a.q.lini)-laneRank(b.q.lini)||a.i-b.i).map(x=>x.q); }
+function laneInsertAt(Q,lane,sw){ const idx=Q.map((q,i)=>i).filter(i=>Q[i].lini===lane);
+  if(!idx.length){ const at=Q.findIndex(q=>laneRank(q.lini)>laneRank(lane)); return at<0?Q.length:at; }
+  const act=idx.filter(i=>Q[i].sisa>0);
+  for(const i of act.slice(1)) if(sw&&Q[i].sw&&Q[i].sw>sw) return i;
+  return act.length?act[act.length-1]+1:idx[0]; }
+function sortQueueSW(){ const key=q=>q.sw||'9999-12-31', out=[];
+  LANES.forEach(l=>{ const a=ST.queue.filter(q=>q.lini===l), act=a.filter(q=>q.sisa>0);
+    out.push(...act.map((q,i)=>({q,i})).sort((x,y)=>key(x.q).localeCompare(key(y.q))||x.i-y.i).map(x=>x.q), ...a.filter(q=>!(q.sisa>0))); });
+  ST.queue.forEach(q=>{ if(!out.includes(q)) out.push(q); }); return out; }
 async function qSortSW(){ if(!canEditUI()) return; const nw=sortQueueSW(), moved=nw.filter((q,i)=>q!==ST.queue[i]&&q.sisa>0).length;
   if(!moved){ toast('Antrean sudah urut sesuai SW.'); return; }
-  if(!await ask('Urutkan antrean sesuai SW?',`<p class="note" style="font-size:13.5px">Semua item aktif diurutkan dari SW terdekat; SW sama tetap memakai urutan sekarang. Item selesai/tampungan dipindah ke bawah. Isian khusus (pola, MP, eff, setup) ikut barisnya. <b>${moved}</b> baris berpindah posisi, lalu urutan baru disimpan ke Jadwal_Produksi.</p>`)) return;
+  if(!await ask('Urutkan antrean sesuai SW?',`<p class="note" style="font-size:13.5px">Item aktif di tiap lini (GC Tissue, GC Non Tissue, Inline) diurutkan dari SW terdekat; SW sama tetap memakai urutan sekarang. Item selesai/tampungan dipindah ke bawah. Isian khusus (pola, MP, eff, setup) ikut barisnya. <b>${moved}</b> baris berpindah posisi, lalu urutan baru disimpan ke Jadwal_Produksi.</p>`)) return;
   ST.queue.splice(0,ST.queue.length,...nw); update(); qDirty(); }
 function qStatus(t,cls){ const el=$('qSave'); if(el){ el.textContent=t; el.className='mini '+(cls||''); } }
 function qDirty(){ if(!canEditUI()) return; clearTimeout(QT); qStatus('Perubahan antrean akan disimpan ke Google Sheet…','t-warn'); QT=setTimeout(saveQueueOrder,2500); }
@@ -2619,9 +2663,11 @@ function setData(d){
   ORIG={params:clone(D.params),pola:clone(D.pola),holidays:clone(D.holidays),rules:clone(D.rules).map(r=>(delete r.no,delete r.cocok,r)),
     queue:D.jadwal.map(j=>({lini:j.lini,po:j.po,item:j.item,sisa:j.sisa,sw:j.sw,cust:j.cust,program:j.program,packing:j.packing,pola:j.pola||'',mp:j.mp,eff:j.eff,setup:j.setup,baseline:j.baseline,sheetEnd:j.selesai}))};
   ST=clone(ORIG); EXTRA_RULES=0;
+  { const before=ST.queue.map(q=>q.lini+'|'+qKey(q)).join(); ST.queue=laneNormalize(ST.queue,D.masterMap); LANE_FIX=before!==ST.queue.map(q=>q.lini+'|'+qKey(q)).join(); }
   try{ BASE=simulate(withMaster(ORIG)); }catch(e){ BASE=null; toast(e.message,true); }
   $('srcTxt').innerHTML=(MODE==='live'?'Google Sheet <b>Master Folding</b> · data '+fDT(parseDT(D.now)):MODE==='public'?'Data terbit <b>'+fDT(PUB_AT||parseDT(D.now))+'</b>':'Data uji');
   applyRole(); renderControls(); if(canEditUI()){ initOut(); initOrd(); } else renderLogs(); update(); startQLog();
+  if(LANE_FIX&&ROLE==='owner'&&LIVE) qDirty();
 }
 const withMaster=s=>Object.assign({},s,{masterMap:D.masterMap});
 const canEditUI=()=>(ROLE==='owner'||ROLE==='editor')&&!!D;
@@ -2790,10 +2836,8 @@ const APPLY={
     }
     let qPos=null;
     if(a.sw&&a.sw!==b.sw&&fresh.jadwal.some(j=>j.po===b.po)){ // SW berubah: pindahkan baris PO ini ke posisi sesuai SW
-      const mv=fresh.jadwal.filter(j=>j.po===b.po).map(j=>Object.assign({},j,{po:a.po,sw:a.sw})), Q=fresh.jadwal.filter(j=>j.po!==b.po).map(j=>Object.assign({},j));
-      const first=Q.findIndex(j=>j.sisa>0); let at=-1; for(let i=Math.max(first+1,0);i<Q.length;i++){ if(Q[i].sisa>0&&Q[i].sw&&Q[i].sw>a.sw){ at=i; break; } }
-      if(at<0){ let l=-1; Q.forEach((j,i)=>{ if(j.sisa>0) l=i; }); at=l+1; }
-      Q.splice(at,0,...mv); qPos=at+1;
+      const mmE={}; fresh.master.forEach(m=>mmE[m.item]=m); const mv=fresh.jadwal.filter(j=>j.po===b.po).map(j=>Object.assign({},j,{po:a.po,sw:a.sw,lini:laneOf(j.item,mmE)})), Q=laneNormalize(fresh.jadwal.filter(j=>j.po!==b.po).map(j=>Object.assign({},j)),mmE);
+      let at=0; mv.forEach(x=>{ at=laneInsertAt(Q,x.lini,a.sw); Q.splice(at,0,x); }); qPos=at+1;
       reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
         upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
         upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
@@ -2817,7 +2861,7 @@ const APPLY={
     if(rs.some(r=>(r.output||0)>0)) throw Object.assign(new Error(po+' sudah punya output tercatat. Pindahkan/hapus output-nya dulu sebelum dinonaktifkan.'),{code:'stale'});
     const reqs=[], pos=fresh.jadwal.findIndex(j=>j.po===po), now={date:Date.now()};
     reqs.push({appendCells:{sheetId:IDS['PO_Nonaktif'],rows:rs.map(r=>({values:[po,r.cust,r.item,r.program,r.sw?{date:parseDT(r.sw)}:'',r.cp||'',r.qty,r.hargaSO==null?'':r.hargaSO,pos>=0?pos+1:'',now,who].map(cv)})),fields:'userEnteredValue'}});
-    const Q=fresh.jadwal.filter(j=>j.po!==po), k=fresh.jadwal.length-Q.length;
+    const mmT={}; fresh.master.forEach(m=>mmT[m.item]=m); const Q=laneNormalize(fresh.jadwal.filter(j=>j.po!==po).map(j=>Object.assign({},j)),mmT), k=fresh.jadwal.length-Q.length;
     if(k){ if(Q.length){ reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
         upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
         upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
@@ -2881,11 +2925,10 @@ const APPLY={
     if(queue){ const j0=R.jadwalLast;
       reqs.push({copyPaste:{source:gr('Jadwal_Produksi',j0,1,j0,38),destination:gr('Jadwal_Produksi',j0+1,1,j0+n,38),pasteType:'PASTE_NORMAL'}});
       // Sisipkan sesuai SW: sebelum baris outstanding pertama yang SW-nya lebih lambat. Baris yang sedang berjalan (outstanding pertama) tidak didahului.
-      const Q=fresh.jadwal.map(j=>Object.assign({},j)), first=Q.findIndex(j=>j.sisa>0);
-      let at=-1; if(sw){ for(let i=Math.max(first+1,0);i<Q.length;i++){ if(Q[i].sisa>0&&Q[i].sw&&Q[i].sw>sw){ at=i; break; } } }
-      if(at<0){ let l=-1; Q.forEach((j,i)=>{ if(j.sisa>0) l=i; }); at=l+1; }
-      const add=items.map(it=>({lini:(mm[it.item]||{}).lini||'TISSUE & GIFTTAG',po,item:it.item,pola:'',mp:null,eff:null,setup:null,baseline:null}));
-      Q.splice(at,0,...add); qPos=at+1;
+      const Q=laneNormalize(fresh.jadwal.map(j=>Object.assign({},j)),mm);
+      const add=items.map(it=>({lini:laneOf(it.item,mm),po,item:it.item,pola:'',mp:null,eff:null,setup:null,baseline:null,sisa:it.qty,sw}));
+      let at=0;
+      add.forEach(a=>{ at=laneInsertAt(Q,a.lini,sw); Q.splice(at,0,a); }); qPos=at+1;
       reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])));
       reqs.push(upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])));
       reqs.push(upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:'']))); }
@@ -2971,7 +3014,7 @@ async function xlsxRead(buf){
 }
 
 /* ======================= PANEL PARAMETER BISA DITUTUP ======================= */
-let RAIL_PREF=null;
+let RAIL_PREF=null, LANE_FIX=false;
 function setRail(off){ document.body.classList.toggle('rail-shown',!off); $('railScrim').hidden=off; $('railO').setAttribute('aria-expanded',String(!off)); }
 $('railX').onclick=()=>{ setRail(true); $('railO').focus(); };
 $('railO').onclick=()=>{ setRail(document.body.classList.contains('rail-shown')); if(document.body.classList.contains('rail-shown')) $('railX').focus(); };
