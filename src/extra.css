@@ -731,3 +731,9 @@ main{padding-left:0!important}
 .rk-tbl tr.rk-pin td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .rk-tbl tr.rk-pin td.rk-st::after{content:" 📌";font-size:10px}
 .rk-act .rk-b{width:24px;height:23px;margin:0 1px;font-size:11px}
+.rk-tag{display:block;font-style:normal;font:700 9px var(--f-body);letter-spacing:.04em;border-radius:4px;padding:1px 4px;margin-top:2px;background:var(--surface-2);color:var(--ink-2);width:max-content;margin-inline:auto}
+.rk-tag.set{background:#ffd6aa;color:#8a3c00}.rk-tag.ev{background:#e4dcff;color:#4b2fc0}
+.rk-tbl td.rk-po.is-set{background:#fff1e3!important;box-shadow:inset 3px 0 0 #f08a24}
+[data-theme=dark] .rk-tbl td.rk-po.is-set{background:rgba(240,138,36,.16)!important}
+.rk-tbl td[data-rki]{cursor:pointer}
+.rk-ns{color:#b4520a;font-weight:700}.rk-ne{color:#5b3fd0;font-weight:700}
