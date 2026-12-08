@@ -448,12 +448,13 @@ function parseGrid(g){
   const offPO={}; (g['PO_Nonaktif']||[]).forEach((r,i)=>{ const po=S_(r[0]); if(!po) return; const o=offPO[po]=offPO[po]||{po,cust:S_(r[1]),sw:typeof r[4]==='number'?D_(r[4]):'',at:typeof r[9]==='number'?DT_(r[9]):'',by:S_(r[10]),pos:N_(r[8]),items:[]}; o.items.push({row:5+i,item:S_(r[2]),program:S_(r[3]),casepack:N_(r[5])||1,qty:N_(r[6])||0,hargaSO:N_(r[7])}); });
   const kendala={}; let kdLast=4; (g['Kendala_Item']||[]).forEach((r,i)=>{ const it=S_(r[0]); if(!it) return; kdLast=5+i; kendala[it]={row:5+i,item:it,kat:S_(r[1]),ket:S_(r[2]),eta:typeof r[3]==='number'?D_(r[3]):'',nc:typeof r[3]==='string'&&/komitmen/i.test(r[3]),pic:S_(r[4]),status:S_(r[5])||'Menunggu supply',at:typeof r[6]==='number'?DT_(r[6]):'',by:S_(r[7])}; });
   const logs=[], daily={}; const L=(g['Log_Output']||[]); let lastLog=-1;
+  const logRows={}; L.forEach((r,i)=>{ const po=S_(r[2]), it=S_(r[3]); if(po&&it&&typeof r[4]==='number') (logRows[po+'|'+it]=logRows[po+'|'+it]||[]).push(5+i); });
   const logPo={}; L.forEach((r,i)=>{ const lp=S_(r[2]); if(lp) (logPo[lp]=logPo[lp]||[]).push(5+i); if(typeof r[0]==='number'){ lastLog=i; const d=D_(r[0]); daily[d]=(daily[d]||0)+(N_(r[4])||0); } });
   L.slice(0,lastLog+1).map((r,i)=>[r,i]).filter(([r])=>typeof r[0]==='number').slice(-300).reverse().forEach(([r,i])=>logs.push({row:5+i,tgl:D_(r[0]),shift:S_(r[1]),po:S_(r[2]),item:S_(r[3]),qty:N_(r[4]),ket:S_(r[5]),nilai:N_(r[8])}));
   const poList=[], poRow={}; let totalRow=null; (g['Ringkasan_PO']||[]).some((r,i)=>{ if(S_(r[0])==='TOTAL'){ totalRow=14+i; return true; } if(S_(r[1])){ poList.push(S_(r[1])); poRow[S_(r[1])]=14+i; } return false; });
   ROWS={kdNext:kdLast+1,jadwalLast:4+jadwal.length,recapLast:4+recap.length,masterLast:4+master.length,logNext:5+lastLog+1,totalRow,logPo};
   const ruleReqs=[]; (g['Permintaan_Aturan']||[]).forEach((r,i)=>{ if(S_(r[2])) ruleReqs.push({row:5+i,at:DT_(r[0]),by:S_(r[1]),teks:S_(r[2]),status:S_(r[3])||'Menunggu',hasil:S_(r[4]),id:S_(r[5])}); });
-  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,offPO,ready,rmLast,logs,daily,poList,poRow,ruleReqs,now:isoDT(Date.now())};
+  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,offPO,ready,rmLast,logRows,logs,daily,poList,poRow,ruleReqs,now:isoDT(Date.now())};
 }
 
 /* ---- penulisan: satu update_spreadsheet per aksi (atomik) ---- */
@@ -1154,17 +1155,25 @@ function closeKD(){ $('kdDlg').hidden=true; }
 function rekapRows(){ const cu=$('rkCust').value, st=$('rkSt').value, q=($('rkQ').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
   return D.recap.filter(r=>!isTamp(r)&&r.qty>0).filter(r=>(!cu||r.cust===cu)&&(st===''||(st==='OPEN'?r.status!=='CLOSED':st==='BP'?r.status==='BELUM PRODUKSI':r.status==='ON PROGRESS'))&&(!q.length||q.every(w=>(r.po+' '+r.item+' '+r.program+' '+r.cust).toLowerCase().includes(w))))
     .sort((a,b)=>(a.sw||'9999').localeCompare(b.sw||'9999')||a.item.localeCompare(b.item)||a.po.localeCompare(b.po)); }
-async function rkDelete(po,item){ const all=D.recap.filter(r=>r.po===po), r=all.find(x=>x.item===item); if(!r) return;
+async function rkDelete(po,item){ const all=D.recap.filter(r=>r.po===po); if(!all.length) return;
   if(PEND_PO.includes(po)){ toast('PO '+po+' masih punya perubahan yang menunggu diproses.',true); return; }
-  const outAll=all.some(x=>(x.output||0)>0); let mode='item';
-  const html=`<p class="note" style="font-size:13.5px">PO <b>${esc(po)}</b> · item <b>${esc(item)}</b> · qty ${nf.format(r.qty)} pack · SW ${r.sw?fD(parseDT(r.sw)):'–'}</p>
-    <div style="display:grid;gap:8px;margin:10px 0"><label class="tg"><input type="radio" name="rkdm" value="item" checked> Hapus item ini saja</label>
-    ${all.length>1?`<label class="tg"><input type="radio" name="rkdm" value="po" ${outAll?'disabled':''}> Hapus seluruh PO (${all.length} item${outAll?' — tidak bisa, ada item yang sudah punya output':''})</label>`:''}</div>
-    <p class="note" style="font-size:12.5px">Baris dihapus dari Recap_Order dan antrean Jadwal_Produksi${all.length===1?', juga dari Ringkasan_PO':''}. Tidak bisa dibatalkan dari dashboard; datanya dicatat lengkap di Riwayat_Input sehingga bisa dimasukkan lagi lewat Order Baru. Untuk mengurangi qty atau mengganti nomor/SW, pakai ✎ Ubah.</p>`;
-  const h=e=>{ if(e.target&&e.target.name==='rkdm') mode=e.target.value; }; document.addEventListener('change',h);
-  const ok=await ask('Hapus dari rekap PO?',html); document.removeEventListener('change',h); if(!ok) return;
-  const items=mode==='po'?all.map(x=>x.item):[item];
-  await submit('delline',{po,items},`Hapus ${po}: ${items.join(', ')}`,mode==='po'?`PO ${po} dihapus.`:`Item ${item} di PO ${po} dihapus.`); }
+  const sel=new Set([item]); let withOut=false; const anyOut=all.some(x=>(x.output||0)>0);
+  const html=`<p class="note" style="font-size:13.5px">Centang item yang mau <b>dihapus</b> dari PO <b>${esc(po)}</b> (${esc(all[0].cust||'')}). Item yang tidak dicentang dipertahankan.</p>
+    <div class="rkd-bar"><button type="button" class="btn sm" data-rkall="1">Pilih semua</button><button type="button" class="btn sm" data-rkall="0">Kosongkan</button>${anyOut?`<label class="tg" style="margin-left:auto"><input type="checkbox" id="rkdOut"> Termasuk item yang sudah ada output (output-nya ikut dihapus)</label>`:''}</div>
+    <div class="rkd-tw"><table class="rkd-t"><thead><tr><th style="width:34px"></th><th>Item</th><th>Program</th><th class="r">Qty</th><th class="r">Output</th><th>Status</th></tr></thead><tbody>${all.map(r=>`<tr class="${(r.output||0)>0?'has-out':''}"><td><input type="checkbox" data-rki="${esc(r.item)}" ${r.item===item&&!((r.output||0)>0)?'checked':''} ${(r.output||0)>0?'disabled':''}></td><td><b>${esc(r.item)}</b></td><td class="c">${esc((r.program||'').replace(/^D53\s*/,''))}</td><td class="r num">${nf.format(r.qty)}</td><td class="r num">${nf.format(r.output||0)}</td><td><span class="mini">${esc(r.status)}</span></td></tr>`).join('')}</tbody></table></div>
+    <p class="mini" id="rkdSum" style="margin:8px 0 0"></p>
+    <p class="note" style="font-size:12.5px">Dihapus dari Recap_Order dan antrean Jadwal_Produksi (juga Ringkasan_PO bila semua item dihapus). Tidak bisa dibatalkan dari dashboard; isi baris dicatat lengkap di Riwayat_Input. Untuk mengurangi qty atau mengganti nomor/SW, pakai ✎ Ubah.</p>`;
+  const sync=()=>{ const box=document.querySelector('.rkd-t'); if(!box) return; sel.clear();
+    box.querySelectorAll('[data-rki]').forEach(c=>{ const r=all.find(x=>x.item===c.dataset.rki); c.disabled=(r.output||0)>0&&!withOut; if(c.disabled) c.checked=false; if(c.checked) sel.add(c.dataset.rki); c.closest('tr').classList.toggle('rkd-on',c.checked); });
+    const sm=document.getElementById('rkdSum'); if(sm) sm.textContent=`${sel.size} item dihapus · ${all.length-sel.size} item dipertahankan`+(sel.size===all.length?' · PO ikut terhapus dari Ringkasan_PO':''); };
+  if(item&&all.find(x=>x.item===item&&(x.output||0)>0)) sel.clear();
+  const hc=e=>{ if(e.target.id==='rkdOut'){ withOut=e.target.checked; } if(e.target.id==='rkdOut'||e.target.dataset.rki!==undefined) sync(); };
+  const hk=e=>{ const b=e.target.closest('[data-rkall]'); if(!b) return; document.querySelectorAll('.rkd-t [data-rki]').forEach(c=>{ if(!c.disabled) c.checked=b.dataset.rkall==='1'; }); sync(); };
+  document.addEventListener('change',hc); document.addEventListener('click',hk); setTimeout(sync,0);
+  const ok=await ask('Hapus item dari PO '+po,html); document.removeEventListener('change',hc); document.removeEventListener('click',hk);
+  if(!ok) return; if(!sel.size){ toast('Belum ada item yang dicentang.',true); return; }
+  const items=[...sel], wo=items.some(it=>(all.find(x=>x.item===it).output||0)>0);
+  await submit('delline',{po,items,withOut:wo},`Hapus ${po}: ${items.join(', ')}`,items.length===all.length?`PO ${po} dihapus.`:`${items.length} item di PO ${po} dihapus, ${all.length-items.length} dipertahankan.`); }
 function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.innerHTML='<option value="">Semua customer</option>'+[...new Set(D.recap.map(r=>r.cust).filter(Boolean))].sort().map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
   const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, ED=canEditUI(), NC=ED?13:12;
   const gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
@@ -1172,7 +1181,7 @@ function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.inn
   let prev=null, n=0; const body=L.map(r=>{ const k=gk(r), sep=g&&prev!==null&&k!==prev; prev=k; n++;
     const mc=r.cp?r.sisa/r.cp:null, kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null;
     const note=kdOn&&kd?esc(kd.kat||'Kendala')+(kd.nc?' · belum ada komitmen':kd.eta?' · ETA '+fD(parseDT(kd.eta)):''):'';
-    return (sep?`<tr class="rk-sep"><td colspan="${NC}"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td>${ED?`<td class="rk-act"><button type="button" class="rk-b" data-rke="${esc(r.po)}" title="Ubah PO ${esc(r.po)}" aria-label="Ubah">✎</button><button type="button" class="rk-b del" data-rkd="${esc(r.po)}|${esc(r.item)}" title="Hapus" aria-label="Hapus" ${(r.output||0)>0?'disabled':''}>🗑</button></td>`:''}</tr>`; }).join('');
+    return (sep?`<tr class="rk-sep"><td colspan="${NC}"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td>${ED?`<td class="rk-act"><button type="button" class="rk-b" data-rke="${esc(r.po)}" title="Ubah PO ${esc(r.po)}" aria-label="Ubah">✎</button><button type="button" class="rk-b del" data-rkd="${esc(r.po)}|${esc(r.item)}" title="Hapus" aria-label="Hapus">🗑</button></td>`:''}</tr>`; }).join('');
   const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
   $('rkTbl').innerHTML=`<colgroup><col style="width:38px"><col style="width:82px"><col style="width:100px"><col style="width:104px"><col style="min-width:140px"><col style="width:74px"><col style="width:78px"><col style="width:68px"><col style="width:82px"><col style="width:54px"><col style="width:64px"><col style="width:${ED?128:160}px">${ED?'<col class="rk-actc" style="width:66px">':''}</colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th>${ED?'<th class="rk-actc">Aksi</th>':''}</tr></thead><tbody>${body||'<tr><td colspan="${NC}" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="${ED?3:2}"></td></tr></tfoot>`;
   $('rkTbl').querySelectorAll('[data-rke]').forEach(b=>b.onclick=()=>{ openPD(b.dataset.rke); if(!$('pdEdit').hidden) $('pdEdit').click(); });
@@ -2078,8 +2087,10 @@ const APPLY={
   async delline(p,who){
     const fresh=await readSheet(), po=p.po, rs=fresh.recap.filter(r=>r.po===po&&p.items.includes(r.item));
     if(!rs.length) throw Object.assign(new Error('Baris '+po+' sudah tidak ada di Recap_Order.'),{code:'stale'});
-    if(rs.some(r=>(r.output||0)>0)) throw Object.assign(new Error('Item yang sudah punya output tidak bisa dihapus. Hapus/pindahkan output-nya dulu di Input Output.'),{code:'stale'});
-    const reqs=[], mm={}; fresh.master.forEach(m=>mm[m.item]=m); const del=new Set(rs.map(r=>po+'|'+r.item));
+    if(rs.some(r=>(r.output||0)>0)&&!p.withOut) throw Object.assign(new Error('Item yang sudah punya output tidak bisa dihapus tanpa ikut menghapus output-nya.'),{code:'stale'});
+    const reqs=[], outRows=p.withOut?rs.flatMap(r=>(fresh.logRows||{})[po+'|'+r.item]||[]):[];
+    outRows.forEach(row=>reqs.push(upd('Log_Output',row,1,[['','','','','','']])));
+    const mm={}; fresh.master.forEach(m=>mm[m.item]=m); const del=new Set(rs.map(r=>po+'|'+r.item));
     const Q=laneNormalize(fresh.jadwal.filter(j=>!del.has(j.po+'|'+j.item)).map(j=>Object.assign({},j)),mm), k=fresh.jadwal.length-Q.length;
     if(k){ if(Q.length) reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
         upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
@@ -2088,7 +2099,7 @@ const APPLY={
     rs.map(r=>r.row).sort((a,b)=>b-a).forEach(row=>reqs.push({deleteDimension:{range:{sheetId:IDS['Recap_Order'],dimension:'ROWS',startIndex:row-1,endIndex:row}}}));
     const left=fresh.recap.filter(r=>r.po===po).length-rs.length, pr=(fresh.poRow||{})[po];
     if(!left&&pr) reqs.push({deleteDimension:{range:{sheetId:IDS['Ringkasan_PO'],dimension:'ROWS',startIndex:pr-1,endIndex:pr}}});
-    reqs.push(logReq(left?'Hapus item PO':'Hapus PO',rs.length,`${po} (${rs[0].cust||'-'}): `+rs.map(r=>`${r.item} qty ${r.qty} cp ${r.cp||''} SW ${r.sw||'-'}${r.hargaSO!=null?' harga '+r.hargaSO:''}`).join('; ')+(left?` · ${left} item lain tetap`:' · PO dihapus seluruhnya'),who));
+    reqs.push(logReq(left?'Hapus item PO':'Hapus PO',rs.length,`${po} (${rs[0].cust||'-'}): `+rs.map(r=>`${r.item} qty ${r.qty} cp ${r.cp||''} SW ${r.sw||'-'}${r.hargaSO!=null?' harga '+r.hargaSO:''}`).join('; ')+(left?` · ${left} item lain tetap`:' · PO dihapus seluruhnya')+(outRows.length?` · ${outRows.length} baris Log_Output ikut dikosongkan`:''),who));
     await write(reqs); },
   async ready(p,who){
     const fresh=await readSheet(); const now={date:Date.now()}, ex=fresh.ready[p.item], row=ex?ex.row:(fresh.rmLast||4)+1;
