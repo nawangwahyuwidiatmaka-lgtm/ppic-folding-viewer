@@ -724,3 +724,10 @@ main{padding-left:0!important}
 .rkd-t tr.rkd-on td{background:var(--late-soft)!important}.rkd-t tr.rkd-on td b{color:var(--late);text-decoration:line-through}
 .rkd-t input{width:16px;height:16px;accent-color:var(--late)}
 #dlg .dlg-b:has(.rkd-t){max-width:760px}
+.rk-pins{display:grid;gap:6px;padding:0 20px 10px}.rk-pins:empty{display:none}
+.rkp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}.rkp b{font-size:12px;color:var(--ink-2);margin-right:4px}
+.rkp .chip{background:var(--surface-2)}.rkp.pin .chip{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.rk-b.on{background:var(--accent-soft);border-color:var(--accent)}
+.rk-tbl tr.rk-pin td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.rk-tbl tr.rk-pin td.rk-st::after{content:" 📌";font-size:10px}
+.rk-act .rk-b{width:24px;height:23px;margin:0 1px;font-size:11px}

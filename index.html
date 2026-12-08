@@ -974,6 +974,13 @@ main{padding-left:0!important}
 .rkd-t tr.rkd-on td{background:var(--late-soft)!important}.rkd-t tr.rkd-on td b{color:var(--late);text-decoration:line-through}
 .rkd-t input{width:16px;height:16px;accent-color:var(--late)}
 #dlg .dlg-b:has(.rkd-t){max-width:760px}
+.rk-pins{display:grid;gap:6px;padding:0 20px 10px}.rk-pins:empty{display:none}
+.rkp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}.rkp b{font-size:12px;color:var(--ink-2);margin-right:4px}
+.rkp .chip{background:var(--surface-2)}.rkp.pin .chip{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.rk-b.on{background:var(--accent-soft);border-color:var(--accent)}
+.rk-tbl tr.rk-pin td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.rk-tbl tr.rk-pin td.rk-st::after{content:" 📌";font-size:10px}
+.rk-act .rk-b{width:24px;height:23px;margin:0 1px;font-size:11px}
 
 </style>
 </head>
@@ -1044,6 +1051,7 @@ main{padding-left:0!important}
           <div class="toolbar"><select id="rkCust" aria-label="Customer"><option value="">Semua customer</option></select><select id="rkSt" aria-label="Status"><option value="OPEN">Belum closed</option><option value="BP">Belum produksi</option><option value="OP">On progress</option><option value="">Semua (termasuk closed)</option></select><select id="rkGrp" aria-label="Pemisah"><option value="item">Pisah per item</option><option value="sw">Pisah per tanggal SW</option><option value="po">Pisah per PO</option><option value="">Tanpa pemisah</option></select><input id="rkQ" placeholder="Cari PO / item / program" style="width:170px"><label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="rkKd" checked> Catatan kendala</label><button type="button" class="btn pri sm" id="rkPrint">Unduh PDF</button></div>
         </div>
         <div class="rk-sum" id="rkSum"></div>
+        <div class="rk-pins" id="rkPins"></div>
         <div class="tw rk-wrap" style="max-height:680px"><div class="rk-ph" id="rkHead"></div><table id="rkTbl" class="rk-tbl"></table></div>
       </section>
 
@@ -2116,9 +2124,19 @@ function closeKD(){ $('kdDlg').hidden=true; }
 
 
 /* ======================= REKAP PO (CETAK PRODUKSI) ======================= */
+const rkLoad=k=>{ try{ return new Set(JSON.parse(localStorage.getItem(k)||'[]')); }catch(e){ return new Set(); } };
+const RK_PIN=rkLoad('pcbf_rkpin'), RK_HIDE=rkLoad('pcbf_rkhide');
+const rkSave=()=>{ try{ localStorage.setItem('pcbf_rkpin',JSON.stringify([...RK_PIN])); localStorage.setItem('pcbf_rkhide',JSON.stringify([...RK_HIDE])); }catch(e){} };
 function rekapRows(){ const cu=$('rkCust').value, st=$('rkSt').value, q=($('rkQ').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
-  return D.recap.filter(r=>!isTamp(r)&&r.qty>0).filter(r=>(!cu||r.cust===cu)&&(st===''||(st==='OPEN'?r.status!=='CLOSED':st==='BP'?r.status==='BELUM PRODUKSI':r.status==='ON PROGRESS'))&&(!q.length||q.every(w=>(r.po+' '+r.item+' '+r.program+' '+r.cust).toLowerCase().includes(w))))
+  const stOK=r=>st===''||(st==='OPEN'?r.status!=='CLOSED':st==='BP'?r.status==='BELUM PRODUKSI':r.status==='ON PROGRESS');
+  return D.recap.filter(r=>!isTamp(r)&&r.qty>0).filter(r=>{ const k=r.po+'|'+r.item; if(RK_HIDE.has(k)) return false;
+      return (!cu||r.cust===cu)&&(stOK(r)||RK_PIN.has(k))&&(!q.length||q.every(w=>(r.po+' '+r.item+' '+r.program+' '+r.cust).toLowerCase().includes(w))); })
     .sort((a,b)=>(a.sw||'9999').localeCompare(b.sw||'9999')||a.item.localeCompare(b.item)||a.po.localeCompare(b.po)); }
+function renderRkPins(){ const lab=k=>{ const [po,it]=k.split('|'); return `${esc(po)} · ${esc(it)}`; };
+  const chips=(set,cls,ttl)=>set.size?`<div class="rkp ${cls}"><b>${ttl} (${set.size})</b>${[...set].map(k=>`<span class="chip">${lab(k)}<button type="button" data-rkun="${cls}|${esc(k)}" aria-label="Lepas">×</button></span>`).join('')}<button type="button" class="btn sm" data-rkclr="${cls}">Lepas semua</button></div>`:'';
+  $('rkPins').innerHTML=chips(RK_PIN,'pin','📌 Tetap ditampilkan walau tidak lolos filter')+chips(RK_HIDE,'hide','🙈 Disembunyikan');
+  $('rkPins').querySelectorAll('[data-rkun]').forEach(b=>b.onclick=()=>{ const [c,...k]=b.dataset.rkun.split('|'); (c==='pin'?RK_PIN:RK_HIDE).delete(k.join('|')); rkSave(); renderRekap(); });
+  $('rkPins').querySelectorAll('[data-rkclr]').forEach(b=>b.onclick=()=>{ (b.dataset.rkclr==='pin'?RK_PIN:RK_HIDE).clear(); rkSave(); renderRekap(); }); }
 async function rkDelete(po,item){ const all=D.recap.filter(r=>r.po===po); if(!all.length) return;
   if(PEND_PO.includes(po)){ toast('PO '+po+' masih punya perubahan yang menunggu diproses.',true); return; }
   const sel=new Set([item]); let withOut=false; const anyOut=all.some(x=>(x.output||0)>0);
@@ -2139,15 +2157,17 @@ async function rkDelete(po,item){ const all=D.recap.filter(r=>r.po===po); if(!al
   const items=[...sel], wo=items.some(it=>(all.find(x=>x.item===it).output||0)>0);
   await submit('delline',{po,items,withOut:wo},`Hapus ${po}: ${items.join(', ')}`,items.length===all.length?`PO ${po} dihapus.`:`${items.length} item di PO ${po} dihapus, ${all.length-items.length} dipertahankan.`); }
 function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.innerHTML='<option value="">Semua customer</option>'+[...new Set(D.recap.map(r=>r.cust).filter(Boolean))].sort().map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
-  const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, ED=canEditUI(), NC=ED?13:12;
+  const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, ED=canEditUI(), NC=13;
   const gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
   const neg=v=>v>0?`<span class="rk-neg">(${nf.format(v)})</span>`:'0';
   let prev=null, n=0; const body=L.map(r=>{ const k=gk(r), sep=g&&prev!==null&&k!==prev; prev=k; n++;
     const mc=r.cp?r.sisa/r.cp:null, kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null;
     const note=kdOn&&kd?esc(kd.kat||'Kendala')+(kd.nc?' · belum ada komitmen':kd.eta?' · ETA '+fD(parseDT(kd.eta)):''):'';
-    return (sep?`<tr class="rk-sep"><td colspan="${NC}"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td>${ED?`<td class="rk-act"><button type="button" class="rk-b" data-rke="${esc(r.po)}" title="Ubah PO ${esc(r.po)}" aria-label="Ubah">✎</button><button type="button" class="rk-b del" data-rkd="${esc(r.po)}|${esc(r.item)}" title="Hapus" aria-label="Hapus">🗑</button></td>`:''}</tr>`; }).join('');
+    return (sep?`<tr class="rk-sep"><td colspan="${NC}"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''} ${RK_PIN.has(r.po+'|'+r.item)?'rk-pin':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td><td class="rk-act"><button type="button" class="rk-b ${RK_PIN.has(r.po+'|'+r.item)?'on':''}" data-rkp="${esc(r.po)}|${esc(r.item)}" title="${RK_PIN.has(r.po+'|'+r.item)?'Lepas sematan':'Sematkan: tetap tampil walau sudah closed / tidak lolos filter'}" aria-label="Sematkan">📌</button><button type="button" class="rk-b" data-rkh="${esc(r.po)}|${esc(r.item)}" title="Sembunyikan baris ini dari rekap" aria-label="Sembunyikan">🙈</button>${ED?`<button type="button" class="rk-b" data-rke="${esc(r.po)}" title="Ubah PO ${esc(r.po)}" aria-label="Ubah">✎</button><button type="button" class="rk-b del" data-rkd="${esc(r.po)}|${esc(r.item)}" title="Hapus" aria-label="Hapus">🗑</button>`:''}</td></tr>`; }).join('');
   const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
-  $('rkTbl').innerHTML=`<colgroup><col style="width:38px"><col style="width:82px"><col style="width:100px"><col style="width:104px"><col style="min-width:140px"><col style="width:74px"><col style="width:78px"><col style="width:68px"><col style="width:82px"><col style="width:54px"><col style="width:64px"><col style="width:${ED?128:160}px">${ED?'<col class="rk-actc" style="width:66px">':''}</colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th>${ED?'<th class="rk-actc">Aksi</th>':''}</tr></thead><tbody>${body||'<tr><td colspan="${NC}" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="${ED?3:2}"></td></tr></tfoot>`;
+  $('rkTbl').innerHTML=`<colgroup><col style="width:38px"><col style="width:82px"><col style="width:100px"><col style="width:104px"><col style="min-width:140px"><col style="width:74px"><col style="width:78px"><col style="width:68px"><col style="width:82px"><col style="width:54px"><col style="width:64px"><col style="width:${ED?96:150}px"><col class="rk-actc" style="width:${ED?112:58}px"></colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th><th class="rk-actc">Aksi</th></tr></thead><tbody>${body||'<tr><td colspan="${NC}" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="3"></td></tr></tfoot>`; renderRkPins();
+  $('rkTbl').querySelectorAll('[data-rkp]').forEach(b=>b.onclick=()=>{ const k=b.dataset.rkp; RK_PIN.has(k)?RK_PIN.delete(k):RK_PIN.add(k); RK_HIDE.delete(k); rkSave(); renderRekap(); toast(RK_PIN.has(k)?'Disematkan: baris ini tetap tampil walau filter Belum closed.':'Sematan dilepas.'); });
+  $('rkTbl').querySelectorAll('[data-rkh]').forEach(b=>b.onclick=()=>{ const k=b.dataset.rkh; RK_HIDE.add(k); RK_PIN.delete(k); rkSave(); renderRekap(); });
   $('rkTbl').querySelectorAll('[data-rke]').forEach(b=>b.onclick=()=>{ openPD(b.dataset.rke); if(!$('pdEdit').hidden) $('pdEdit').click(); });
   $('rkTbl').querySelectorAll('[data-rkd]').forEach(b=>b.onclick=()=>rkDelete(...b.dataset.rkd.split('|')));
   const cu=$('rkCust').value, st=$('rkSt').selectedOptions[0].textContent;
