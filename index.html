@@ -959,6 +959,15 @@ main{padding-left:0!important}
 .ik-sig .grp{display:flex;gap:6px}.ik-sig .sg{width:104px;height:100px;border:1px solid #888;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 4px;font-size:9.5px;font-weight:700;text-align:center}
 .ik-sig .sg u{font-weight:500;font-size:11px;text-decoration:none}
 .ikh2 [contenteditable]:hover{outline:1px dashed #8aa4e8}.ikh2 [contenteditable]:focus{outline:2px solid #2557e6;background:#f3f6ff}
+.rk-act{white-space:nowrap;text-align:center}
+.rk-b{border:1px solid var(--line-strong);background:var(--surface);color:var(--accent);border-radius:7px;width:26px;height:24px;cursor:pointer;font-size:12px;line-height:1;padding:0;margin:0 1px}
+.rk-b:hover{border-color:var(--accent);background:var(--accent-soft)}
+.rk-b.del{color:var(--late)}.rk-b.del:hover{border-color:var(--late);background:var(--late-soft)}
+.rk-b:disabled{opacity:.35;cursor:not-allowed}
+.rk-tbl td.rk-act{overflow:visible;text-overflow:clip;padding:2px}
+.rk-tbl th{padding:6px 4px!important}
+.rk-tbl td{font-family:var(--f-body)!important;font-size:12.5px}
+.rk-tbl td:first-child{overflow:visible;text-overflow:clip;padding-left:2px;padding-right:4px}
 
 </style>
 </head>
@@ -2103,16 +2112,29 @@ function closeKD(){ $('kdDlg').hidden=true; }
 function rekapRows(){ const cu=$('rkCust').value, st=$('rkSt').value, q=($('rkQ').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
   return D.recap.filter(r=>!isTamp(r)&&r.qty>0).filter(r=>(!cu||r.cust===cu)&&(st===''||(st==='OPEN'?r.status!=='CLOSED':st==='BP'?r.status==='BELUM PRODUKSI':r.status==='ON PROGRESS'))&&(!q.length||q.every(w=>(r.po+' '+r.item+' '+r.program+' '+r.cust).toLowerCase().includes(w))))
     .sort((a,b)=>(a.sw||'9999').localeCompare(b.sw||'9999')||a.item.localeCompare(b.item)||a.po.localeCompare(b.po)); }
+async function rkDelete(po,item){ const all=D.recap.filter(r=>r.po===po), r=all.find(x=>x.item===item); if(!r) return;
+  if(PEND_PO.includes(po)){ toast('PO '+po+' masih punya perubahan yang menunggu diproses.',true); return; }
+  const outAll=all.some(x=>(x.output||0)>0); let mode='item';
+  const html=`<p class="note" style="font-size:13.5px">PO <b>${esc(po)}</b> · item <b>${esc(item)}</b> · qty ${nf.format(r.qty)} pack · SW ${r.sw?fD(parseDT(r.sw)):'–'}</p>
+    <div style="display:grid;gap:8px;margin:10px 0"><label class="tg"><input type="radio" name="rkdm" value="item" checked> Hapus item ini saja</label>
+    ${all.length>1?`<label class="tg"><input type="radio" name="rkdm" value="po" ${outAll?'disabled':''}> Hapus seluruh PO (${all.length} item${outAll?' — tidak bisa, ada item yang sudah punya output':''})</label>`:''}</div>
+    <p class="note" style="font-size:12.5px">Baris dihapus dari Recap_Order dan antrean Jadwal_Produksi${all.length===1?', juga dari Ringkasan_PO':''}. Tidak bisa dibatalkan dari dashboard; datanya dicatat lengkap di Riwayat_Input sehingga bisa dimasukkan lagi lewat Order Baru. Untuk mengurangi qty atau mengganti nomor/SW, pakai ✎ Ubah.</p>`;
+  const h=e=>{ if(e.target&&e.target.name==='rkdm') mode=e.target.value; }; document.addEventListener('change',h);
+  const ok=await ask('Hapus dari rekap PO?',html); document.removeEventListener('change',h); if(!ok) return;
+  const items=mode==='po'?all.map(x=>x.item):[item];
+  await submit('delline',{po,items},`Hapus ${po}: ${items.join(', ')}`,mode==='po'?`PO ${po} dihapus.`:`Item ${item} di PO ${po} dihapus.`); }
 function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.innerHTML='<option value="">Semua customer</option>'+[...new Set(D.recap.map(r=>r.cust).filter(Boolean))].sort().map(c=>`<option${c===cv?' selected':''}>${esc(c)}</option>`).join('');
-  const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{};
+  const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, ED=canEditUI(), NC=ED?13:12;
   const gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
   const neg=v=>v>0?`<span class="rk-neg">(${nf.format(v)})</span>`:'0';
   let prev=null, n=0; const body=L.map(r=>{ const k=gk(r), sep=g&&prev!==null&&k!==prev; prev=k; n++;
     const mc=r.cp?r.sisa/r.cp:null, kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null;
     const note=kdOn&&kd?esc(kd.kat||'Kendala')+(kd.nc?' · belum ada komitmen':kd.eta?' · ETA '+fD(parseDT(kd.eta)):''):'';
-    return (sep?`<tr class="rk-sep"><td colspan="12"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td></tr>`; }).join('');
+    return (sep?`<tr class="rk-sep"><td colspan="${NC}"></td></tr>`:'')+`<tr class="${r.status==='ON PROGRESS'?'rk-op':''}"><td class="r">${n}</td><td>${esc(r.cust)}</td><td class="c"><b>${esc(r.po)}</b></td><td class="c">${esc(r.item)}</td><td class="rk-prog">${esc(r.program)}</td><td class="c">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r">${nf.format(r.qty)}</td><td class="r">${nf.format(r.output||0)}</td><td class="r">${neg(r.sisa)}</td><td class="r">${mc==null?'–':neg(Math.ceil(mc))}</td><td class="c rk-st">${esc(r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status)}</td><td class="rk-note">${note}</td>${ED?`<td class="rk-act"><button type="button" class="rk-b" data-rke="${esc(r.po)}" title="Ubah PO ${esc(r.po)}" aria-label="Ubah">✎</button><button type="button" class="rk-b del" data-rkd="${esc(r.po)}|${esc(r.item)}" title="Hapus" aria-label="Hapus" ${(r.output||0)>0?'disabled':''}>🗑</button></td>`:''}</tr>`; }).join('');
   const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
-  $('rkTbl').innerHTML=`<colgroup><col style="width:46px"><col style="width:86px"><col style="width:108px"><col style="width:106px"><col><col style="width:88px"><col style="width:84px"><col style="width:76px"><col style="width:90px"><col style="width:64px"><col style="width:72px"><col style="width:170px"></colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th></tr></thead><tbody>${body||'<tr><td colspan="12" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="2"></td></tr></tfoot>`;
+  $('rkTbl').innerHTML=`<colgroup><col style="width:38px"><col style="width:82px"><col style="width:100px"><col style="width:104px"><col style="min-width:140px"><col style="width:74px"><col style="width:78px"><col style="width:68px"><col style="width:82px"><col style="width:54px"><col style="width:64px"><col style="width:${ED?128:160}px">${ED?'<col class="rk-actc" style="width:66px">':''}</colgroup><thead><tr><th>No</th><th>Cust.</th><th>PO</th><th>Item</th><th>Program</th><th>Loading/<br>Inspek</th><th class="r">Qty order<small>Pack</small></th><th class="r">Output<small>Pack</small></th><th class="r">BLC<small>Pack</small></th><th class="r">BLC<small>MC</small></th><th>Status</th><th>Note</th>${ED?'<th class="rk-actc">Aksi</th>':''}</tr></thead><tbody>${body||'<tr><td colspan="${NC}" class="mini" style="padding:18px;text-align:center">Tidak ada PO yang cocok.</td></tr>'}</tbody><tfoot><tr><td colspan="6">Total ${L.length} baris · ${new Set(L.map(r=>r.po)).size} PO</td><td class="r">${nf.format(tQ)}</td><td class="r">${nf.format(tO)}</td><td class="r">${neg(tS)}</td><td class="r">${neg(tM)}</td><td colspan="${ED?3:2}"></td></tr></tfoot>`;
+  $('rkTbl').querySelectorAll('[data-rke]').forEach(b=>b.onclick=()=>{ openPD(b.dataset.rke); if(!$('pdEdit').hidden) $('pdEdit').click(); });
+  $('rkTbl').querySelectorAll('[data-rkd]').forEach(b=>b.onclick=()=>rkDelete(...b.dataset.rkd.split('|')));
   const cu=$('rkCust').value, st=$('rkSt').selectedOptions[0].textContent;
   $('rkHead').innerHTML=`<div><b>REKAP PO FOLDING – URUT SW</b><span>PT IGP Internasional Sleman · ${esc(cu||'Semua customer')} · ${esc(st)}</span></div><div class="r">Dicetak ${fDT(Date.now())}</div>`;
   $('rkSum').innerHTML=[['Baris',nf.format(L.length)],['PO',nf.format(new Set(L.map(r=>r.po)).size)],['Qty order',nf.format(tQ)+' pack'],['Output',nf.format(tO)+' pack'],['BLC',nf.format(tS)+' pack · '+nf.format(tM)+' MC'],['SW terdekat',L.length&&L[0].sw?fD(parseDT(L[0].sw)):'–']].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')+'<div class="rk-leg"><i></i> On progress</div>';
@@ -2882,7 +2904,7 @@ function startQLog(){
     PEND_EDITS=rows.filter(r=>r.type==='editlog'&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload).row; }catch(e){ return null; } }).filter(Boolean); if(D) renderLogs();
     const names={}; if(USER){ try{ const ids=[...new Set(rows.map(r=>r.by).filter(Boolean))]; const ps=ids.length?await USER.profiles(ids):{}; ids.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'Editor'); }catch(e){} }
     const st={pending:'<span class="pill warn">Menunggu sinkron</span>',done:'<span class="pill ok">Masuk Sheet</span>',error:'<span class="pill late">Gagal</span>'};
-    const tp={ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
+    const tp={delline:'Hapus PO/item',ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
     $('qLog').innerHTML=`<thead><tr><th>Dikirim</th><th>Oleh</th><th>Jenis</th><th>Isi</th><th>Status</th>${ROLE==='owner'?'<th></th>':''}</tr></thead><tbody>`+
       (rows.map(r=>`<tr><td class="num" style="font-size:12px">${fDT(r.at)}</td><td>${esc(names[r.by]||'Editor')}</td><td>${tp[r.type]||esc(r.type)}</td><td style="white-space:normal;max-width:420px">${esc(r.summary||'')}${r.msg?`<div class="src" style="color:var(--late)">${esc(r.msg)}</div>`:''}</td><td>${st[r.status]||esc(r.status)}</td>${ROLE==='owner'?`<td>${r.status==='error'?`<button type="button" class="btn sm" data-retry="${esc(r.id)}">Ulangi</button>`:''}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="empty">Belum ada pengajuan.</td></tr>`)+'</tbody>';
     $('qLog').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{ try{ await DB.collection('queue').doc(b.dataset.retry).update({status:'pending',msg:''}); }catch(e){ toast('Gagal mengulang: '+e.message,true); } });
@@ -3011,6 +3033,21 @@ const APPLY={
     await APPLY.order({po:o.po,sw:o.sw,cust:o.cust,prog:(o.items[0]||{}).program||'',queue:true,items:o.items.map(it=>({item:it.item,program:it.program,casepack:it.casepack,qty:it.qty,hargaSO:it.hargaSO}))},who);
     const rows=o.items.map(it=>it.row).sort((a,b)=>b-a);
     await write(rows.map(r=>({deleteDimension:{range:{sheetId:IDS['PO_Nonaktif'],dimension:'ROWS',startIndex:r-1,endIndex:r}}})).concat([logReq('Aktifkan PO forecast',o.items.length,`${o.po}: kembali ke Recap_Order & antrean (urut SW)`,who)])); },
+  async delline(p,who){
+    const fresh=await readSheet(), po=p.po, rs=fresh.recap.filter(r=>r.po===po&&p.items.includes(r.item));
+    if(!rs.length) throw Object.assign(new Error('Baris '+po+' sudah tidak ada di Recap_Order.'),{code:'stale'});
+    if(rs.some(r=>(r.output||0)>0)) throw Object.assign(new Error('Item yang sudah punya output tidak bisa dihapus. Hapus/pindahkan output-nya dulu di Input Output.'),{code:'stale'});
+    const reqs=[], mm={}; fresh.master.forEach(m=>mm[m.item]=m); const del=new Set(rs.map(r=>po+'|'+r.item));
+    const Q=laneNormalize(fresh.jadwal.filter(j=>!del.has(j.po+'|'+j.item)).map(j=>Object.assign({},j)),mm), k=fresh.jadwal.length-Q.length;
+    if(k){ if(Q.length) reqs.push(upd('Jadwal_Produksi',5,1,Q.map((q,i)=>[i+1,q.lini,q.po,q.item])),
+        upd('Jadwal_Produksi',5,8,Q.map(q=>[q.pola||'',blank(q.mp)?'':+q.mp,blank(q.eff)?'':+q.eff,blank(q.setup)?'':+q.setup])),
+        upd('Jadwal_Produksi',5,19,Q.map(q=>[q.baseline?{date:parseDT(q.baseline)}:''])));
+      reqs.push({deleteDimension:{range:{sheetId:IDS['Jadwal_Produksi'],dimension:'ROWS',startIndex:4+Q.length,endIndex:4+fresh.jadwal.length}}}); }
+    rs.map(r=>r.row).sort((a,b)=>b-a).forEach(row=>reqs.push({deleteDimension:{range:{sheetId:IDS['Recap_Order'],dimension:'ROWS',startIndex:row-1,endIndex:row}}}));
+    const left=fresh.recap.filter(r=>r.po===po).length-rs.length, pr=(fresh.poRow||{})[po];
+    if(!left&&pr) reqs.push({deleteDimension:{range:{sheetId:IDS['Ringkasan_PO'],dimension:'ROWS',startIndex:pr-1,endIndex:pr}}});
+    reqs.push(logReq(left?'Hapus item PO':'Hapus PO',rs.length,`${po} (${rs[0].cust||'-'}): `+rs.map(r=>`${r.item} qty ${r.qty} cp ${r.cp||''} SW ${r.sw||'-'}${r.hargaSO!=null?' harga '+r.hargaSO:''}`).join('; ')+(left?` · ${left} item lain tetap`:' · PO dihapus seluruhnya'),who));
+    await write(reqs); },
   async ready(p,who){
     const fresh=await readSheet(); const now={date:Date.now()}, ex=fresh.ready[p.item], row=ex?ex.row:(fresh.rmLast||4)+1;
     await write([upd('Siap_Material',row,1,[[p.item,p.mg?{date:parseDT(p.mg)}:'',p.pk?{date:parseDT(p.pk)}:'',p.note||'',now,who||'-']]),

@@ -709,3 +709,12 @@ main{padding-left:0!important}
 .ik-sig .grp{display:flex;gap:6px}.ik-sig .sg{width:104px;height:100px;border:1px solid #888;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 4px;font-size:9.5px;font-weight:700;text-align:center}
 .ik-sig .sg u{font-weight:500;font-size:11px;text-decoration:none}
 .ikh2 [contenteditable]:hover{outline:1px dashed #8aa4e8}.ikh2 [contenteditable]:focus{outline:2px solid #2557e6;background:#f3f6ff}
+.rk-act{white-space:nowrap;text-align:center}
+.rk-b{border:1px solid var(--line-strong);background:var(--surface);color:var(--accent);border-radius:7px;width:26px;height:24px;cursor:pointer;font-size:12px;line-height:1;padding:0;margin:0 1px}
+.rk-b:hover{border-color:var(--accent);background:var(--accent-soft)}
+.rk-b.del{color:var(--late)}.rk-b.del:hover{border-color:var(--late);background:var(--late-soft)}
+.rk-b:disabled{opacity:.35;cursor:not-allowed}
+.rk-tbl td.rk-act{overflow:visible;text-overflow:clip;padding:2px}
+.rk-tbl th{padding:6px 4px!important}
+.rk-tbl td{font-family:var(--f-body)!important;font-size:12.5px}
+.rk-tbl td:first-child{overflow:visible;text-overflow:clip;padding-left:2px;padding-right:4px}
