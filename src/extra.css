@@ -796,3 +796,11 @@ body.side-mini .snav-h{font-size:0;padding:10px 8px 4px}body.side-mini .snav-h::
 .card.sec-main>.card-h .ch-t>.cic,.card.sec-main>.card-h .ch-t h2{display:none}
 .card.sec-main>.card-h .ch-t p{margin:0;max-width:110ch;color:var(--ink-2)}
 .top .ph small[hidden]{display:none}
+/* panel hasil filter PO bisa diklik */
+.ps-g>div.clk{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
+.ps-g>div.clk:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ps-g>div.clk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ps-r i[data-ps]{cursor:pointer}.ps-r i[data-ps]:hover{filter:brightness(.95);box-shadow:0 0 0 2px currentColor inset}
+.ps-f span.clk{cursor:pointer}.ps-f span.clk:hover{border-color:var(--accent);color:var(--accent)}
+a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#kdTbl td .neg{color:var(--late)}

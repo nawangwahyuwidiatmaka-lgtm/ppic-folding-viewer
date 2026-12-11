@@ -1046,6 +1046,14 @@ body.side-mini .snav-h{font-size:0;padding:10px 8px 4px}body.side-mini .snav-h::
 .card.sec-main>.card-h .ch-t>.cic,.card.sec-main>.card-h .ch-t h2{display:none}
 .card.sec-main>.card-h .ch-t p{margin:0;max-width:110ch;color:var(--ink-2)}
 .top .ph small[hidden]{display:none}
+/* panel hasil filter PO bisa diklik */
+.ps-g>div.clk{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
+.ps-g>div.clk:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ps-g>div.clk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ps-r i[data-ps]{cursor:pointer}.ps-r i[data-ps]:hover{filter:brightness(.95);box-shadow:0 0 0 2px currentColor inset}
+.ps-f span.clk{cursor:pointer}.ps-f span.clk:hover{border-color:var(--accent);color:var(--accent)}
+a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#kdTbl td .neg{color:var(--late)}
 
 </style>
 </head>
@@ -1945,15 +1953,40 @@ function renderPoSum(list,F){
   if(!list.length){ $('poSum').innerHTML=`<div class="ps-h"><b>Hasil filter</b> ${esc(lab)} · tidak ada PO</div>`; return; }
   $('poSum').innerHTML=`<div class="ps-h"><b>Hasil filter</b><span>${esc(lab)}</span></div>
   <div class="ps-g">
-    <div><span>PO</span><b>${list.length}</b><small>${list.reduce((a,p)=>a+p.items,0)} item · ${ct.length} customer</small></div>
-    <div><span>Qty order</span><b>${nf.format(qty)}<em>pack</em></b><small>${fRp(vQty)}</small></div>
-    <div><span>Sudah output</span><b>${nf.format(out)}<em>pack</em></b><small><span class="pbar"><i style="width:${Math.round(pr*100)}%"></i></span> ${Math.round(pr*100)}% · ${fRp(vOut)}</small></div>
-    <div class="hl"><span>Sisa</span><b>${nf.format(sisa)}<em>pack</em></b><small>nilai sisa <b>${fRp(vSisa)}</b>${noPrice?` · ${noPrice} item tanpa harga`:''}</small></div>
-    <div><span>Jam kerja dibutuhkan</span><b>${nf1.format(jam)}<em>jam</em></b><small>${fin?'selesai '+fDT(fin):'tidak ada sisa'}</small></div>
-    <div><span>Risiko</span><b class="ps-r">${cnt('Terlambat')?`<i class="r-l">${cnt('Terlambat')} terlambat</i>`:''}${cnt('Tertahan kendala')?`<i class="r-k">${cnt('Tertahan kendala')} tertahan kendala</i>`:''}${cnt('Mepet')?`<i class="r-m">${cnt('Mepet')} mepet</i>`:''}${cnt('Aman')?`<i class="r-a">${cnt('Aman')} aman</i>`:''}${cnt('Belum dijadwalkan')?`<i>${cnt('Belum dijadwalkan')} belum dijadwal</i>`:''}${!list.some(p=>p.sisa>0)?'<i class="r-a">semua selesai</i>':''}</b><small>${worst?`gap tersempit ${esc(worst.po)}: ${nf1.format(worst.gap)} hari`:'–'}</small></div>
+    <div class="clk" data-ps="po" tabindex="0" role="button"><span>PO</span><b>${list.length}</b><small>${list.reduce((a,p)=>a+p.items,0)} item · ${ct.length} customer</small></div>
+    <div class="clk" data-ps="qty" tabindex="0" role="button"><span>Qty order</span><b>${nf.format(qty)}<em>pack</em></b><small>${fRp(vQty)}</small></div>
+    <div class="clk" data-ps="out" tabindex="0" role="button"><span>Sudah output</span><b>${nf.format(out)}<em>pack</em></b><small><span class="pbar"><i style="width:${Math.round(pr*100)}%"></i></span> ${Math.round(pr*100)}% · ${fRp(vOut)}</small></div>
+    <div class="hl clk" data-ps="sisa" tabindex="0" role="button"><span>Sisa</span><b>${nf.format(sisa)}<em>pack</em></b><small>nilai sisa <b>${fRp(vSisa)}</b>${noPrice?` · ${noPrice} item tanpa harga`:''}</small></div>
+    <div class="clk" data-ps="jam" tabindex="0" role="button"><span>Jam kerja dibutuhkan</span><b>${nf1.format(jam)}<em>jam</em></b><small>${fin?'selesai '+fDT(fin):'tidak ada sisa'}</small></div>
+    <div class="clk" data-ps="risk" tabindex="0" role="button"><span>Risiko</span><b class="ps-r">${cnt('Terlambat')?`<i class="r-l" data-ps="r:Terlambat">${cnt('Terlambat')} terlambat</i>`:''}${cnt('Tertahan kendala')?`<i class="r-k" data-ps="r:Tertahan kendala">${cnt('Tertahan kendala')} tertahan kendala</i>`:''}${cnt('Mepet')?`<i class="r-m" data-ps="r:Mepet">${cnt('Mepet')} mepet</i>`:''}${cnt('Aman')?`<i class="r-a" data-ps="r:Aman">${cnt('Aman')} aman</i>`:''}${cnt('Belum dijadwalkan')?`<i data-ps="r:Belum dijadwalkan">${cnt('Belum dijadwalkan')} belum dijadwal</i>`:''}${!list.some(p=>p.sisa>0)?'<i class="r-a">semua selesai</i>':''}</b><small>${worst?`gap tersempit <a class="ps-a" data-pd="${esc(worst.po)}">${esc(worst.po)}</a>: ${nf1.format(worst.gap)} hari`:'–'}</small></div>
   </div>
-  <div class="ps-f">${[op?`<span>${op} on progress</span>`:'',bp?`<span>${bp} belum produksi</span>`:'',cl?`<span>${cl} closed</span>`:'',near?`<span>SW terdekat <b>${fD(near.sw)}</b> · ${esc(near.po)}</span>`:'',ct.length>1&&sisa?`<span>Sisa terbesar: <b>${esc(ct[0][0])}</b> ${Math.round(ct[0][1]/sisa*100)}%${ct[1]?` · ${esc(ct[1][0])} ${Math.round(ct[1][1]/sisa*100)}%`:''}</span>`:''].filter(Boolean).join('')}</div>`;
+  <div class="ps-f">${[op?`<span class="clk" data-ps="s:ON PROGRESS">${op} on progress</span>`:'',bp?`<span class="clk" data-ps="s:BELUM PRODUKSI">${bp} belum produksi</span>`:'',cl?`<span class="clk" data-ps="s:CLOSED">${cl} closed</span>`:'',near?`<span class="clk" data-pd="${esc(near.po)}">SW terdekat <b>${fD(near.sw)}</b> · ${esc(near.po)}</span>`:'',ct.length>1&&sisa?`<span>Sisa terbesar: <b>${esc(ct[0][0])}</b> ${Math.round(ct[0][1]/sisa*100)}%${ct[1]?` · ${esc(ct[1][0])} ${Math.round(ct[1][1]/sisa*100)}%`:''}</span>`:''].filter(Boolean).join('')}</div>`;
+  PS_LIST=list; $('poSum').querySelectorAll('[data-ps],[data-pd]').forEach(el=>{ const f=e=>{ if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; e.preventDefault(); e.stopPropagation(); el.dataset.pd?openPD(el.dataset.pd):psOpen(el.dataset.ps); }; el.onclick=f; el.onkeydown=f; });
 }
+let PS_LIST=[];
+function psOpen(k){ const L0=PS_LIST, chip=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`, pl=po=>`<a class="ps-a" data-pd="${esc(po)}" href="#">${esc(po)}</a>`;
+  const RC=po=>D.recap.filter(r=>r.po===po&&!isTamp(r)), SR=po=>SIM.rows.filter(r=>r.q.po===po&&r.q.sisa>0), sum=(A,f)=>A.reduce((a,x)=>a+(f(x)||0),0);
+  const last=po=>{ const R=SR(po); if(!R.length) return null; return R.reduce((a,r)=>r.end>a.end?r:a); };
+  const why=p=>{ const l=last(p.po), bits=[]; if(p.kd) bits.push('⚠ '+esc(p.kd.kat.join(', '))+(p.kd.nc?' · belum ada komitmen':'')); if(l){ if(l.part) bits.push(`${esc(l.q.item)}: supply sebagian, sisa mulai ${fDT(l.part.startB)}`); else if(l.waitMat) bits.push(`${esc(l.q.item)}: menunggu material s.d. ${fDT(l.ready)}`); else bits.push(`item terakhir ${esc(l.q.item)} selesai ${fDT(l.end)}`); } return bits.join('<br>')||'–'; };
+  let L=L0, t='', sub='', h=[], r=[], sm='';
+  const head=(A)=>chip('PO',A.length)+chip('Sisa',nf.format(sum(A,p=>p.sisa))+' pack')+chip('Nilai sisa',fRp(sum(A,p=>p.nilai)));
+  if(k.startsWith('r:')||k==='risk'){ const rk=k.slice(2); L=k==='risk'?L0.filter(p=>p.sisa>0&&p.risk!=='Aman'&&p.risk!=='Selesai'):L0.filter(p=>p.risk===rk);
+    L=L.slice().sort((a,b)=>(a.gap??9e9)-(b.gap??9e9)); t=k==='risk'?'PO berisiko':'Risiko: '+rk; sub=k==='risk'?'PO terlambat, tertahan kendala, mepet atau belum dijadwalkan — diurutkan dari gap tersempit':'Diurutkan dari gap tersempit ke SW. Klik nomor PO untuk detail.';
+    h=['PO','Customer','SW','Rencana selesai','Gap (hari)','Sisa','Nilai sisa','Penyebab / item penentu','Risiko']; r=L.map(p=>[pl(p.po),esc(p.cust),fD(p.sw),p.end?fDT(p.end):'–',p.gap==null?'–':`<b class="${p.gap<0?'neg':''}">${nf1.format(p.gap)}</b>`,nf.format(p.sisa),fRp(p.nilai),`<span style="white-space:normal">${why(p)}</span>`,pill(p.risk)]); sm=head(L); }
+  else if(k.startsWith('s:')){ const st=k.slice(2); L=L0.filter(p=>p.status===st); t='Status: '+st.toLowerCase(); sub='PO pada filter aktif dengan status ini.';
+    h=['PO','Customer','SW','Qty','Output','Sisa','Progress','Rencana selesai','Risiko']; r=L.map(p=>[pl(p.po),esc(p.cust),fD(p.sw),nf.format(p.qty),nf.format(sum(RC(p.po),x=>x.output)),nf.format(p.sisa),Math.round(p.prog*100)+'%',p.end?fDT(p.end):'–',pill(p.risk)]); sm=head(L); }
+  else if(k==='po'){ L=L0.slice().sort((a,b)=>(a.sw||9e15)-(b.sw||9e15)); t='Daftar PO'; sub='Semua PO pada filter aktif, urut SW.';
+    h=['PO','Customer','SW','Item','Sisa','Rencana selesai','Gap (hari)','Status','Risiko']; r=L.map(p=>[pl(p.po),esc(p.cust),fD(p.sw),p.items,nf.format(p.sisa),p.end?fDT(p.end):'–',p.gap==null?'–':nf1.format(p.gap),pill(p.status),pill(p.risk)]); sm=head(L); }
+  else if(k==='qty'||k==='out'||k==='sisa'){ const val=p=>{ const R=RC(p.po); return k==='qty'?[sum(R,x=>x.qty),sum(R,x=>x.qty*(x.harga||0))]:k==='out'?[sum(R,x=>x.output),sum(R,x=>(x.output||0)*(x.harga||0))]:[sum(R,x=>x.sisa),sum(R,x=>x.nilai)]; };
+    L=L0.map(p=>({p,v:val(p)})).filter(o=>o.v[0]>0).sort((a,b)=>b.v[1]-a.v[1]||b.v[0]-a.v[0]); const tot=sum(L,o=>o.v[0]), totV=sum(L,o=>o.v[1]); let acc=0;
+    t=k==='qty'?'Qty order per PO':k==='out'?'Output per PO':'Sisa per PO'; sub='Diurutkan dari nilai terbesar · porsi dan akumulasi terhadap total (Pareto).';
+    h=['PO','Customer','SW',k==='qty'?'Qty order':k==='out'?'Output':'Sisa','Nilai','Porsi','Akumulasi',k==='out'?'Progress':'Risiko']; r=L.map(o=>{ acc+=o.v[1]; return [pl(o.p.po),esc(o.p.cust),fD(o.p.sw),nf.format(o.v[0]),fRp(o.v[1]),totV?Math.round(o.v[1]/totV*100)+'%':'–',totV?Math.round(acc/totV*100)+'%':'–',k==='out'?Math.round(o.p.prog*100)+'%':pill(o.p.risk)]; });
+    sm=chip('PO',L.length)+chip(k==='qty'?'Qty order':k==='out'?'Output':'Sisa',nf.format(tot)+' pack')+chip('Nilai',fRp(totV)); }
+  else if(k==='jam'){ L=L0.map(p=>{ const R=SR(p.po); return {p,j:sum(R,x=>x.dur),R}; }).filter(o=>o.j>0).sort((a,b)=>b.j-a.j); const tot=sum(L,o=>o.j); let acc=0;
+    t='Jam kerja per PO'; sub='Jam folding yang dibutuhkan untuk menyelesaikan sisa tiap PO (hasil simulasi), dari yang terbesar.';
+    h=['PO','Customer','SW','Jam','Porsi','Akumulasi','Mulai','Selesai','Lini']; r=L.map(o=>{ acc+=o.j; return [pl(o.p.po),esc(o.p.cust),fD(o.p.sw),nf1.format(o.j),Math.round(o.j/tot*100)+'%',Math.round(acc/tot*100)+'%',fDT(Math.min(...o.R.map(x=>x.start))),fDT(Math.max(...o.R.map(x=>x.end))),[...new Set(o.R.map(x=>LANE_LBL[x.q.lini]||x.q.lini))].join(', ')]; });
+    sm=chip('PO',L.length)+chip('Total jam',nf1.format(tot)+' jam'); }
+  showKD({t,sub,sum:sm,h,r,note:'Klik nomor PO untuk membuka detail PO.'}); }
 let PD=null, PEND_PO=[];
 function openPD(po){
   const rs=D.recap.filter(r=>r.po===po); if(!rs.length) return;
@@ -2184,12 +2217,14 @@ function kdData(key){
       h:['PO','Item','Sisa','Kapasitas','MP','Eff','Setup','Durasi (jam)','Pengaturan'],r:L.map(r=>[esc(r.q.po),`<b>${esc(r.q.item)}</b>`,nf.format(r.q.sisa),nf1.format(r.kap||0),r.mp,Math.round(r.eff*100)+'%',nf1.format(r.setup||0),nf1.format(r.dur),`<span class="mini">${esc(r.src)}</span>`]),go:['antrean','Buka Antrean']}; }
   }
 }
-function openKD(key){ if(!SIM||!D) return; const d=kdData(key); if(!d) return;
+function openKD(key){ if(!SIM||!D) return; const d=kdData(key); if(!d) return; showKD(d); }
+function showKD(d){
   $('kdT').textContent=d.t; $('kdSub').textContent=d.sub; $('kdSum').innerHTML=d.sum||''; $('kdSum').hidden=!d.sum;
   const numCol=i=>!['PO','#','Item','Tanggal','Bulan','SW'].includes(d.h[i])&&d.r.length&&d.r.every(row=>/^[\d.,\s%jRp–+-]*$/.test(String(row[i]).replace(/<[^>]+>/g,'').replace(/jt|M|jam| j/g,'')));
   $('kdTbl').innerHTML=`<thead><tr>${d.h.map((h,i)=>`<th class="${numCol(i)?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>`+(d.r.map(row=>`<tr>${row.map((c,i)=>`<td class="${numCol(i)?'r num':''}">${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${d.h.length}" class="empty">Tidak ada data.</td></tr>`)+'</tbody>'+(d.foot?`<tfoot><tr>${d.foot.map((c,i)=>`<td class="${numCol(i)?'r num':''}">${c}</td>`).join('')}</tr></tfoot>`:'');
   delete $('kdTbl').dataset.nosort; $('kdNote').textContent=(d.note?d.note+' ':'')+'Klik judul kolom untuk mengurutkan.'; delete SORT.kdTbl; applySort($('kdTbl'));
   const g=$('kdGo'); g.hidden=!d.go; if(d.go){ g.textContent=d.go[1]; g.onclick=()=>{ closeKD(); if(d.go[2]) d.go[2](); const el=document.getElementById(d.go[0]); if(el) el.scrollIntoView({behavior:'smooth'}); }; }
+  $('kdTbl').querySelectorAll('[data-pd]').forEach(a=>a.onclick=e=>{ e.preventDefault(); closeKD(); openPD(a.dataset.pd); });
   $('kdDlg').hidden=false; $('kdNo').focus(); }
 function openQD(i){ const r=SIM&&SIM.rows[i]; if(!r) return; const chip=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`; const q=r.q, P=ST.params, m=D.masterMap[q.item]||{};
   const rc=D.recap.find(x=>x.po===q.po&&x.item===q.item)||{}; const sk=m.step!=null?String(m.step)+'|'+(m.packing||''):''; const sd=(D.std||{})[sk];
