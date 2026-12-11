@@ -265,8 +265,9 @@ html,body{margin:0;padding:0}
   <div class="le-g">
     <div class="field"><label for="kdEdKatS">Kategori masalah</label><select id="kdEdKatS"></select><input id="kdEdKat" placeholder="Tulis kategori baru" hidden style="margin-top:6px"></div>
     <div class="field"><label for="kdEdSt">Status</label><select id="kdEdSt"><option>Menunggu supply</option><option>Menunggu approval customer/marketing</option><option>Supply sebagian</option><option>Supply tersedia</option><option>Ditunda customer</option><option>Selesai / tidak ada kendala</option></select></div>
-    <div class="field"><label for="kdEdMg">Material MG siap</label><input type="datetime-local" id="kdEdMg"></div>
-    <div class="field"><label for="kdEdPk">Packaging siap <small>(MC, header, dll)</small></label><input type="datetime-local" id="kdEdPk"></div>
+    <div class="field"><label for="kdEdMg">Material MG siap</label><div class="kd-dt"><input type="date" id="kdEdMg"><input type="time" id="kdEdMgT" aria-label="Jam MG siap" placeholder="06:00"></div></div>
+    <div class="field"><label for="kdEdPk">Packaging siap <small>(MC, header, dll)</small></label><div class="kd-dt"><input type="date" id="kdEdPk"><input type="time" id="kdEdPkT" aria-label="Jam packaging siap"></div></div>
+    <div class="mini" style="grid-column:1/-1;margin-top:-4px">Cukup isi tanggal; jam boleh dikosongkan (dianggap 06:00).</div>
     <div class="field" style="grid-column:1/-1"><label class="kd-nc"><input type="checkbox" id="kdEdNc"> Belum ada komitmen pengiriman dari supplier (tanggal siap belum bisa ditentukan)</label></div>
     <div class="field"><label for="kdEdPic">PIC / sumber info</label><input id="kdEdPic" placeholder="mis. Purchasing, GCP"></div>
     <div class="field" style="grid-column:1/-1"><label for="kdEdKet">Keterangan</label><textarea id="kdEdKet" rows="3" placeholder="mis. Packaging (polybag/header card) dari GCP belum datang; konfirmasi kirim minggu depan."></textarea></div>
@@ -614,8 +615,8 @@ function renderKendala(){ if(!D||!SIM) return; const ed=canEditUI();
   $('kdKpi').innerHTML=tile2('blk','Item tertahan',`${blk.length}<em>/ ${A.length} item</em>`,unf.length?`<a class="kd-lk" data-kk="unf">${unf.length} item belum produksi tanpa keterangan ›</a>`:'semua item belum produksi sudah diberi keterangan','acc')
     +tile2('blk','PO terdampak',`${posB.size}<em>/ ${poAll.size} PO</em>`,`${poFree.size} PO punya qty yang bisa jalan`)
     +tile2('blk','Qty tertahan',nf.format(bS)+'<em>pack</em>',`${pct(bS,totS)} dari sisa ${nf.format(totS)} pack`+bar(bS,totS),'acc')
-    +tile2('blk','Nilai tertahan',fRp(bN),`${pct(bN,totN)} dari sisa ${fRp(totN)}`+bar(bN,totN),'acc')
     +tile2('free','Qty bisa jalan',nf.format(fS)+'<em>pack</em>',`${pct(fS,totS)} sisa · ${itFree.size} item, material siap / tanpa kendala`+bar(fS,totS),'good')
+    +tile2('blk','Nilai tertahan',fRp(bN),`${pct(bN,totN)} dari sisa ${fRp(totN)}`+bar(bN,totN),'acc')
     +tile2('free','Nilai bisa dikejar',fRp(fN),`${pct(fN,totN)} nilai sisa · ${nf1.format(freeR.reduce((a,o)=>a+sum(SIM.rows.filter(q=>q.q.po===o.r.po&&q.q.item===o.x.item&&q.q.sisa>0),q=>q.dur),0))} jam folding`+bar(fN,totN),'good')
     +tile2('late','Siap setelah SW',late.length+'<em>item</em>',(late.length?'tanggal siap lewat SW — berisiko telat kirim':'tidak ada'),late.length?'bad':'')
     +tile2('noeta','Kendala tanpa tanggal siap',(noEta.length+ncL.length)+'<em>item</em>',noEta.length+ncL.length?'klik untuk mengisi tanggal MG / packaging siap':'semua sudah bertanggal',noEta.length+ncL.length?'warn':'');
@@ -661,18 +662,21 @@ function kdOpen(items,po){ KDED=items; KDPO=po||''; const K=D.kendala||{}, RD=ST
   if(po){ const q=SIM.rows.find(x=>x.q.po===po&&x.q.item===items[0]); $('kdEdSub').textContent=`Item ${items[0]} · sisa ${q?nf.format(q.q.sisa):'–'} pack · hanya PO ini`; }
   else { const L=KDV.filter(x=>items.includes(x.item)); $('kdEdSub').textContent=`${L.reduce((a,x)=>a+x.rows.length,0)} baris PO · sisa ${nf.format(L.reduce((a,x)=>a+x.sisa,0))} pack · ${fRp(L.reduce((a,x)=>a+x.nilai,0))}`; }
   const sel=$('kdEdKatS'), kv=base?base.kat:itemK&&itemK.kat?itemK.kat:KD_KAT[0]; if(kv&&![...sel.options].some(o=>o.value===kv)) sel.insertAdjacentHTML('afterbegin',`<option>${esc(kv)}</option>`); sel.value=kv; $('kdEdKat').hidden=true; $('kdEdKat').value='';
-  $('kdEdSt').value=base?base.status:'Menunggu supply'; $('kdEdMg').value=dtIn(r.mg); $('kdEdPk').value=dtIn(r.pk); $('kdEdNc').checked=!!(base&&base.nc&&!r.mg&&!r.pk); $('kdEdPic').value=base?base.pic:''; $('kdEdKet').value=base?base.ket:'';
+  $('kdEdSt').value=base?base.status:'Menunggu supply'; dtSet('kdEdMg',r.mg); dtSet('kdEdPk',r.pk); $('kdEdNc').checked=!!(base&&base.nc&&!r.mg&&!r.pk); $('kdEdPic').value=base?base.pic:''; $('kdEdKet').value=base?base.ket:'';
   const nPo=one&&!po&&Object.values(RD).filter(o=>o.item===items[0]&&o.po&&(o.mg||o.pk)).length;
   $('kdEdInfo').innerHTML=po?[k&&k.at?`Terakhir diubah ${fDT(parseDT(k.at))} oleh ${esc(k.by||'-')}.`:'','<b>Hanya untuk PO ini</b> dan didahulukan atas isian item. Tanggal kosong = ikut tanggal item. Pilih status <i>Supply tersedia / Selesai</i> untuk menandai PO ini aman walau item masih bermasalah.'].filter(Boolean).join(' ')
     :one?[k&&k.at?`Terakhir diubah ${fDT(parseDT(k.at))} oleh ${esc(k.by||'-')}.`:'', 'Tanggal siap berlaku untuk semua PO item ini'+(nPo?` (kecuali ${nPo} PO yang punya tanggal khusus di baris ↳).`:'.')].filter(Boolean).join(' '):'Isian ini dipakai sama untuk semua item terpilih (menimpa keterangan lama). Tanggal siap yang dikosongkan tidak mengubah tanggal siap item.';
   $('kdEd').hidden=false; sel.focus(); }
-async function kdSave(){ const ks=$('kdEdKatS').value, one=KDED.length===1, mg=$('kdEdMg').value, pk=$('kdEdPk').value, nc=$('kdEdNc').checked&&!mg&&!pk;
+const dtSet=(id,v)=>{ const x=dtIn(v); $(id).value=x?x.slice(0,10):''; $(id+'T').value=x?x.slice(11,16):''; };
+const dtGet=id=>{ const d=$(id).value; return d?d+'T'+($(id+'T').value||'06:00'):''; };
+async function kdSave(){ if(['kdEdMg','kdEdPk','kdEdMgT','kdEdPkT'].some(id=>$(id).validity&&$(id).validity.badInput)){ toast('Tanggal / jam siap belum lengkap. Lengkapi atau kosongkan dulu.',true); return; }
+  const ks=$('kdEdKatS').value, one=KDED.length===1, mg=dtGet('kdEdMg'), pk=dtGet('kdEdPk'), nc=$('kdEdNc').checked&&!mg&&!pk;
   const p={items:KDED,kat:ks==='__new'?$('kdEdKat').value.trim():ks,status:$('kdEdSt').value,eta:nc?'NC':'',pic:$('kdEdPic').value.trim(),ket:$('kdEdKet').value.trim(),po:KDPO,setReady:one||!!(mg||pk),mg:mg?mg+':00':'',pk:pk?pk+':00':''};
   if(!p.kat){ toast('Isi kategori kendala.',true); return; }
   $('kdEd').hidden=true; const ok=await submit('kendala',p,`Kendala ${p.items.length} item${p.po?' PO '+p.po:''}: ${p.status}${p.mg||p.pk?' · siap '+(p.mg||'')+' '+(p.pk||''):''}`,'Kendala & tanggal siap tersimpan di Sheet.'); if(ok){ KDSEL.clear(); } }
 $('kdBulkBtn').onclick=()=>kdOpen([...KDSEL]); $('kdBulkClr').onclick=()=>{ KDSEL.clear(); renderReady(); };
 $('kdEdKatS').onchange=()=>{ const n=$('kdEdKatS').value==='__new'; $('kdEdKat').hidden=!n; if(n) $('kdEdKat').focus(); };
-$('kdEdNc').onchange=()=>{ if($('kdEdNc').checked){ $('kdEdMg').value=''; $('kdEdPk').value=''; } };
+$('kdEdNc').onchange=()=>{ if($('kdEdNc').checked){ ['kdEdMg','kdEdPk','kdEdMgT','kdEdPkT'].forEach(id=>$(id).value=''); } };
 ['kdEdMg','kdEdPk'].forEach(id=>$(id).addEventListener('input',()=>{ if($(id).value) $('kdEdNc').checked=false; }));
 $('kdEdX').onclick=$('kdEdNo').onclick=()=>{ $('kdEd').hidden=true; }; $('kdEdOk').onclick=kdSave;
 
@@ -1347,6 +1351,7 @@ function renderReady(){ if(!D||!SIM) return; const ed=canEditUI(), RD=ST.ready||
     ST.ready=ST.ready||{}; ST.ready[key]=Object.assign({},ST.ready[key]||{},{item:it,po,mg:p.mg,pk:p.pk,note:p.note}); ORIG.ready=ORIG.ready||{}; ORIG.ready[key]=clone(ST.ready[key]);
     update(); await submit('ready',p,'Kesiapan '+it+(po?' PO '+po:''),`Kesiapan ${it}${po?' PO '+po:' (semua PO)'} disimpan.`); };
   $('rmTbl').querySelectorAll('tr[data-it] input:not([data-ck])').forEach(el=>el.onchange=()=>save(el.closest('tr'),false));
+  $('rmTbl').querySelectorAll('input[type=datetime-local]').forEach(el=>el.addEventListener('blur',()=>{ if(el.validity.badInput) toast('Tanggal siap belum tersimpan: isi juga jamnya (mis. 06:00).',true); }));
   $('rmTbl').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>save(b.closest('tr'),true));
   $('rmTbl').querySelectorAll('[data-tgl]').forEach(b=>b.onclick=()=>{ const it=b.dataset.tgl; RM_OPEN.has(it)?RM_OPEN.delete(it):RM_OPEN.add(it); rmOpenSave(); renderReady(); });
   const multi=L.filter(g=>g.rows.length>1), allOpen=multi.length&&multi.every(g=>RM_OPEN.has(g.item)); $('rmExp').textContent=allOpen?'Tutup semua PO':'Buka semua PO'; $('rmExp').hidden=!multi.length;
