@@ -742,7 +742,7 @@ main{padding-left:0!important}
 #rmTbl tr.rm-po td:first-child{padding-left:18px}
 #rmTbl tr.rm-po.rm-wait td{background:color-mix(in srgb,var(--warn-soft) 55%,var(--surface))}
 #rmTbl tr.rm-po input:not([type=checkbox]){min-height:28px;font-size:12px}
-#rmTbl tr.rm-po input[value=""]{opacity:.7}
+
 .rm-arrow{color:var(--muted)}.rm-own{color:var(--warn)}
 .rm-scope{font-size:10.5px;color:var(--muted);margin-top:2px}
 /* Kendala & kesiapan material (gabungan) */
