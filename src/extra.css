@@ -783,3 +783,16 @@ main{padding-left:0!important}
 #rmTbl .rm-qp{color:var(--accent);font-weight:600}
 #kdEd .kd-q{grid-template-columns:160px minmax(0,1fr);align-items:center}
 #kdEd .kd-part{background:var(--accent-soft);border-radius:10px;padding:10px 12px}
+/* ===== Menu berkategori (urut sesuai urgensi untuk manajemen) ===== */
+.snav-h{font:700 10.5px var(--f-body);letter-spacing:.13em;text-transform:uppercase;color:#7586b3;padding:16px 12px 6px;display:flex;align-items:center;gap:8px}
+.snav-h::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+.snav-h[data-g="0"]{padding-top:6px}
+.snav-h[hidden]{display:none}
+body.side-mini .snav-h{font-size:0;padding:10px 8px 4px}body.side-mini .snav-h::after{background:rgba(255,255,255,.14)}
+.side-brand{border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:14px;margin-bottom:4px}
+.ph-ey{display:block;font:700 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.ph-ey[hidden]{display:none}
+/* judul halaman cukup sekali (di bar atas); kartu utama menampilkan deskripsi + alat */
+.card.sec-main>.card-h .ch-t>.cic,.card.sec-main>.card-h .ch-t h2{display:none}
+.card.sec-main>.card-h .ch-t p{margin:0;max-width:110ch;color:var(--ink-2)}
+.top .ph small[hidden]{display:none}
