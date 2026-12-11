@@ -1087,15 +1087,48 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 .sl-cr:hover{background:var(--surface-2)}.sl-cr span{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl-cr i{display:block;height:10px;background:var(--surface-2);border-radius:6px;overflow:hidden}.sl-cr i b{display:block;height:100%;background:var(--sl-p);border-radius:6px}
 .sl-cr em{font-style:normal;font-family:var(--f-mono,monospace);font-size:12px;text-align:right}.sl-cr small{color:var(--ink-3);text-align:right;font-size:11.5px}
-.sl-tp{padding-bottom:4px}#slTbl{table-layout:fixed;width:100%}#slTbl td{vertical-align:middle;font-size:12.5px}#slTbl td .c{font-size:11px;color:var(--ink-3)}
-#slTbl tr.clk{cursor:pointer}#slTbl tr.clk:hover td{background:color-mix(in srgb,var(--accent-soft) 60%,var(--surface))}
-#slTbl tr.sl-act td{color:var(--ink-2)}#slTbl tr.sl-cur td{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
-#slTbl tr.sl-m td{background:var(--surface-2);font-weight:700;font-size:12px;border-top:1px solid var(--line)}
-#slTbl tfoot td{font-weight:800;border-top:2px solid var(--line)}
-.sl-bar{display:block;height:8px;background:var(--surface-2);border-radius:6px;overflow:hidden}.sl-bar i{display:block;height:100%;border-radius:6px}.sl-bar i.a{background:var(--sl-a)}.sl-bar i.p{background:var(--sl-p)}
+.sl-tp{padding-bottom:6px}
+.sl-tp .tw{border:1px solid var(--line-soft);border-radius:12px;max-height:620px}
+#slTbl{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0}
+#slTbl thead th{position:sticky;top:0;z-index:2;background:var(--surface);font-size:10.5px;letter-spacing:.05em;color:var(--ink-3);border-bottom:1px solid var(--line);padding:10px 10px}
+#slTbl td{vertical-align:middle;font-size:12.5px;padding:9px 10px;border-bottom:1px solid var(--line-soft)}
+#slTbl tr.sl-mh td{position:sticky;top:37px;z-index:1;background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface));border-bottom:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));padding-top:11px;padding-bottom:11px}
+#slTbl .sl-mn{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.01em}#slTbl .sl-mc{display:block;font-size:11px;color:var(--ink-3);font-weight:600}
+#slTbl .sl-mv{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.sl-mbar,.sl-wbar{position:relative;display:flex;height:10px;background:var(--surface-2);border-radius:6px;overflow:visible}
+.sl-mbar{height:12px}.sl-mbar i,.sl-wbar i{display:block;height:100%}.sl-mbar i:first-child,.sl-wbar i:first-child{border-radius:6px 0 0 6px}
+.sl-mbar i.a,.sl-wbar i.a{background:var(--sl-a)}.sl-mbar i.p,.sl-wbar i.p{background:var(--sl-p)}.sl-wbar i.r{background:var(--sl-r);border-radius:0 6px 6px 0}
+.sl-mbar i:not([style*="width:0"])+i{margin-left:2px}
+.sl-wbar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink-2);border-radius:2px;opacity:.55}
+.sl-mtag{color:var(--ink-3)}
+.sl-tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.sl-tag.a{background:color-mix(in srgb,var(--sl-a) 14%,var(--surface));color:var(--sl-a)}.sl-tag.p{background:color-mix(in srgb,var(--sl-p) 22%,var(--surface));color:color-mix(in srgb,var(--sl-p) 60%,var(--ink))}.sl-tag.m{background:var(--surface-2);color:var(--ink-2)}
+#slTbl tr.sl-w{cursor:pointer;transition:background .12s}#slTbl tr.sl-w:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+#slTbl tr.sl-w:focus-visible td{outline:none;background:color-mix(in srgb,var(--accent-soft) 60%,var(--surface))}
+.sl-wk{display:inline-grid;place-items:center;min-width:42px;height:26px;padding:0 8px;border-radius:8px;font:800 12px var(--f-mono,monospace);background:color-mix(in srgb,var(--sl-p) 18%,var(--surface));color:color-mix(in srgb,var(--sl-p) 55%,var(--ink))}
+.sl-wk.act{background:color-mix(in srgb,var(--sl-a) 13%,var(--surface));color:var(--sl-a)}.sl-wk.now{background:var(--accent);color:#fff;box-shadow:0 4px 10px -4px var(--accent)}
+#slTbl .sl-wn{display:block;margin-top:3px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+#slTbl .sl-pd{font-family:var(--f-mono,monospace);font-size:12px;color:var(--ink)}#slTbl .sl-pd small{display:block;font-family:var(--f-body);font-size:10.5px;color:var(--ink-3);margin-top:1px}
+#slTbl .sl-v{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}#slTbl .sl-sub{display:block;font-size:10.5px;color:var(--ink-3)}
+#slTbl tr.sl-cur td{background:color-mix(in srgb,var(--accent-soft) 38%,var(--surface))}#slTbl tr.sl-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+#slTbl tr.sl-act .sl-v{color:var(--sl-a)}
+#slTbl tr.sl-empty td{color:var(--ink-3);padding-top:6px;padding-bottom:6px;background:color-mix(in srgb,var(--surface-2) 40%,var(--surface))}#slTbl tr.sl-empty .sl-wk{opacity:.55;background:var(--surface-2);color:var(--ink-3);height:22px}
+#slTbl .sl-none{font-size:11.5px;font-style:italic}
+.sl-dl{display:inline-block;font:700 11px var(--f-mono,monospace);padding:2px 7px;border-radius:999px}.sl-dl.up{background:var(--ok-soft);color:var(--ok)}.sl-dl.dn{background:var(--late-soft);color:var(--late)}
+.sl-cm{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:64px}.sl-cm b{font:700 12px var(--f-mono,monospace)}.sl-cm i{display:block;width:64px;height:4px;background:var(--surface-2);border-radius:3px;overflow:hidden}.sl-cm i b{display:block;height:100%;background:var(--sl-p)}
+.sl-top{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:120px}.sl-top b{font-size:12px}.sl-top span{font-size:10.5px;color:var(--ink-3);font-family:var(--f-mono,monospace)}
+.sl-sh{display:inline-block;vertical-align:middle;margin-left:6px;font:700 10.5px var(--f-mono,monospace);padding:2px 6px;border-radius:6px;background:var(--surface-2);color:var(--ink-2)}
+.sl-more{display:block;font-size:10.5px;color:var(--ink-3)}
+.sl-cu1{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-late{display:inline-block;font:700 11.5px var(--f-mono,monospace);color:var(--late);background:var(--late-soft);padding:2px 8px;border-radius:999px}.sl-ok{color:var(--ok);font-weight:800}
+#slTbl tfoot td{position:sticky;bottom:0;background:var(--surface);font-weight:800;border-top:2px solid var(--line);border-bottom:0;padding-top:12px;padding-bottom:12px}
 @media (max-width:1200px){.sl-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-g2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.sl-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-kpi,.sl-panel,.sl-g2{margin-inline:10px}}
 #slTbl .sl-wn{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+#slTbl thead th .sl-hk{display:inline-flex;gap:4px 8px;align-items:center;margin-left:8px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink-3);flex-wrap:wrap}
+#slTbl .sl-hk i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:2px;vertical-align:-1px}#slTbl .sl-hk i.a{background:var(--sl-a)}#slTbl .sl-hk i.p{background:var(--sl-p)}#slTbl .sl-hk i.r{background:var(--sl-r)}#slTbl .sl-hk i.m{width:2px;height:11px;background:var(--ink-2);border-radius:1px}
+.sl-top{max-width:118px}
+.sl-leg i.m{width:2px;height:13px;border-radius:1px;background:var(--ink-2)}
 
 </style>
 </head>
@@ -1159,7 +1192,7 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
           <div class="sl-panel"><div class="sl-ph"><div><h3>Kurva kumulatif</h3><p class="mini">Akumulasi nilai proyeksi terhadap total on hand pada rentang ini</p></div></div><div class="sl-ch" id="slCum"></div></div>
           <div class="sl-panel"><div class="sl-ph"><div><h3>Komposisi per customer</h3><p class="mini">Nilai proyeksi pada rentang ini · klik untuk menyaring</p></div></div><div id="slCu"></div></div>
         </div>
-        <div class="sl-panel sl-tp"><div class="sl-ph"><div><h3>Tabel mingguan</h3><p class="mini">Klik baris minggu untuk melihat PO dan item penyumbang nilai</p></div></div><div class="tw"><table id="slTbl"></table></div></div>
+        <div class="sl-panel sl-tp"><div class="sl-ph"><div><h3>Tabel mingguan</h3><p class="mini">Klik baris minggu untuk melihat PO dan item penyumbang nilai · Δ = selisih terhadap rata-rata aktual mingguan</p></div><div class="sl-leg"><span><i class="a"></i>Aktual</span><span><i class="p"></i>Proyeksi</span><span><i class="r"></i>Lewat SW</span><span><i class="m"></i>Rata-rata aktual</span></div></div><div class="tw"><table id="slTbl"></table></div></div>
         <p class="note pad" id="slNote" style="padding-top:10px"></p>
       </section>
 
@@ -2437,6 +2470,7 @@ async function fcToggle(po,isOn){
     await submit('tbaon',{po},'Aktifkan '+po,po+' aktif lagi dan masuk antrean.'); } }
 
 /* ======================= PROYEKSI PRODUCTION SALES (MINGGUAN) ======================= */
+const MN_FULL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const wkStart=t=>{ const d=new Date(t); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getTime(); };
 const wkNo=t=>{ const d=new Date(wkStart(t)+3*DAY), y=new Date(d.getFullYear(),0,4); return 1+Math.round(((d-y)/DAY-3+((y.getDay()+6)%7))/7); };
 const wkLbl=t=>{ const a=new Date(t), b=new Date(t+6*DAY); return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${BLN[b.getMonth()]}`:`${a.getDate()} ${BLN[a.getMonth()]}–${b.getDate()} ${BLN[b.getMonth()]}`; };
@@ -2476,17 +2510,26 @@ function renderSales(){ if(!D||!SIM||!$('slKpi')) return; const cs=$('slC'), cv=
   $('slKpi').querySelectorAll('[data-slk]').forEach(el=>{ const f=e=>{ if(e.type==='keydown'&&e.key!=='Enter') return; const k=el.dataset.slk; k==='late'?slDetail(null,true):slDetail(+k.slice(1)); }; el.onclick=f; el.onkeydown=f; });
   $('slSub').textContent=`${L.length?'W'+wkNo(L[0].t)+' – W'+wkNo(L[L.length-1].t):''} · garis putus = rata-rata aktual${tailV>0?` · ${fRp(tailV)} lagi di luar rentang`:''}`;
   slChart(L,w0,avgA); slCum(P,allPV); slCust(P);
-  // tabel
-  let acc=0, prevM=null, mAgg=null; const rows=[], flushM=()=>{ if(mAgg) rows.push(`<tr class="sl-m"><td colspan="2">Subtotal ${mAgg.l}</td><td class="r num">${nf.format(Math.round(mAgg.q))}</td><td class="r num">${fRp(mAgg.v)}</td><td></td><td colspan="5"></td></tr>`); };
-  L.forEach(o=>{ const m=new Date(o.t+3*DAY).getMonth(); if(prevM!==null&&m!==prevM){ flushM(); mAgg=null; } prevM=m; mAgg=mAgg||{l:BLN[m]+' '+new Date(o.t+3*DAY).getFullYear(),q:0,v:0};
-    const isA=o.t<w0, q=isA?o.aq:o.pq+(o.t===w0?o.aq:0), v=isA?o.av:o.pv+(o.t===w0?o.av:0); mAgg.q+=q; mAgg.v+=v; if(!isA) acc+=o.pv;
-    const C=Object.values(o.c), top=C.sort((a,b)=>b.v-a.v)[0], np=new Set(C.map(c=>c.po)).size, tc=Object.entries(o.cust).sort((a,b)=>b[1]-a[1])[0];
-    rows.push(`<tr class="${isA?'sl-act':''} ${o.t===w0?'sl-cur':''} clk" data-w="${o.t}"><td><b>W${wkNo(o.t)}</b>${o.t===w0?'<div class="sl-wn">minggu ini</div>':isA?'<div class="c">aktual</div>':''}</td><td class="num">${wkLbl(o.t)}</td><td class="r num">${nf.format(Math.round(q))}</td><td class="r num"><b>${fRp(v)}</b>${o.t===w0&&o.av?`<div class="c">aktual ${fRp(o.av)}</div>`:''}</td>
-      <td><span class="sl-bar"><i class="${isA?'a':'p'}" style="width:${Math.round(v/Math.max(1,...L.map(x=>x.t<w0?x.av:x.pv+(x.t===w0?x.av:0)))*100)}%"></i></span></td><td class="r num">${isA?'–':totP?Math.round(acc/totP*100)+'%':'–'}</td><td class="r num">${isA?'–':np}</td><td>${top?`<b class="num">${esc(top.item)}</b><div class="c">${esc(top.po)} · ${fRp(top.v)}</div>`:'<span class="mini">–</span>'}</td><td>${tc?esc(tc[0]):'–'}</td><td class="r num">${o.lv?`<span class="neg">${fRp(o.lv)}</span>`:'–'}</td></tr>`); });
-  flushM();
-  $('slTbl').innerHTML=`<colgroup><col style="width:120px"><col style="width:120px"><col style="width:110px"><col style="width:130px"><col><col style="width:84px"><col style="width:56px"><col style="width:170px"><col style="width:120px"><col style="width:110px"></colgroup><thead><tr><th>Minggu</th><th>Periode</th><th class="r">Qty pack</th><th class="r">Nilai</th><th></th><th class="r">Kumulatif</th><th class="r">PO</th><th>Penyumbang terbesar</th><th>Customer utama</th><th class="r">Lewat SW</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="10" class="empty">Tidak ada data.</td></tr>'}</tbody>`+
-    `<tfoot><tr><td colspan="2">Total proyeksi</td><td class="r num">${nf.format(Math.round(totQ))}</td><td class="r num">${fRp(totP)}</td><td></td><td></td><td></td><td colspan="2"></td><td class="r num">${lateV?fRp(lateV):'–'}</td></tr></tfoot>`;
-  $('slTbl').querySelectorAll('tr[data-w]').forEach(tr=>tr.onclick=()=>slDetail(+tr.dataset.w));
+  // tabel mingguan: dikelompokkan per bulan (kepala bulan berisi total), baris minggu dengan bar aktual/proyeksi, delta vs rata-rata aktual
+  const val=o=>o.t<w0?o.av:o.pv+(o.t===w0?o.av:0), vmax=Math.max(1,...L.map(val)), MG=[];
+  L.forEach(o=>{ const d=new Date(o.t+3*DAY), k=d.getFullYear()*12+d.getMonth(); let g=MG[MG.length-1]; if(!g||g.k!==k){ g={k,l:MN_FULL[d.getMonth()]+' '+d.getFullYear(),W:[],q:0,v:0,a:0,lv:0}; MG.push(g); } g.W.push(o);
+    const isA=o.t<w0; g.q+=isA?o.aq:o.pq+(o.t===w0?o.aq:0); g.v+=val(o); g.a+=isA||o.t===w0?o.av:0; g.lv+=o.lv; });
+  const gmax=Math.max(1,...MG.map(g=>g.v)); let acc=0; const rows=[];
+  MG.forEach(g=>{ const allA=g.W.every(o=>o.t<w0), hasA=g.a>0, nW=g.W.filter(o=>val(o)>0).length;
+    rows.push(`<tr class="sl-mh"><td colspan="2"><span class="sl-mn">${g.l}</span><span class="sl-mc">${g.W.length} minggu${nW<g.W.length?` · ${nW} ada nilai`:''}</span></td><td class="r num">${nf.format(Math.round(g.q))}</td><td class="r"><b class="sl-mv">${fRp(g.v)}</b></td><td><span class="sl-mbar"><i class="a" style="width:${g.a/gmax*100}%"></i><i class="p" style="width:${Math.max(0,g.v-g.a)/gmax*100}%"></i></span></td><td colspan="3" class="sl-mtag">${allA?'<span class="sl-tag a">Aktual</span>':hasA?'<span class="sl-tag m">Aktual + proyeksi</span>':'<span class="sl-tag p">Proyeksi</span>'}</td><td class="r">${g.lv?`<span class="sl-late">${fRp(g.lv)}</span>`:''}</td></tr>`);
+    g.W.forEach(o=>{ const isA=o.t<w0, cur=o.t===w0, v=val(o), q=isA?o.aq:o.pq+(cur?o.aq:0); if(!isA) acc+=o.pv;
+      if(!v){ rows.push(`<tr class="sl-w sl-empty" data-w="${o.t}"><td><span class="sl-wk">W${wkNo(o.t)}</span></td><td class="sl-pd">${wkLbl(o.t)}</td><td colspan="7" class="sl-none">${isA?'Tidak ada output tercatat':'Tidak ada produksi terjadwal'}</td></tr>`); return; }
+      const C=Object.values(o.c).sort((a,b)=>b.v-a.v), top=C[0], np=new Set(C.map(c=>c.po)).size, tc=Object.entries(o.cust).sort((a,b)=>b[1]-a[1])[0];
+      const dv=avgA?Math.round((v/avgA-1)*100):null, aPart=isA?v:cur?o.av:0;
+      rows.push(`<tr class="sl-w ${isA?'sl-act':''} ${cur?'sl-cur':''}" data-w="${o.t}" tabindex="0"><td><span class="sl-wk ${cur?'now':isA?'act':''}">W${wkNo(o.t)}</span>${cur?'<span class="sl-wn">minggu ini</span>':''}</td><td class="sl-pd">${wkLbl(o.t)}<small>${isA?'aktual':cur?'aktual + proyeksi':'proyeksi'}</small></td>
+        <td class="r num">${nf.format(Math.round(q))}</td><td class="r"><b class="sl-v">${fRp(v)}</b>${cur&&o.av?`<small class="sl-sub">aktual ${fRp(o.av)}</small>`:''}</td>
+        <td><span class="sl-wbar"><i class="a" style="width:${aPart/vmax*100}%"></i><i class="p" style="width:${Math.max(0,v-aPart-o.lv)/vmax*100}%"></i><i class="r" style="width:${o.lv/vmax*100}%"></i>${avgA?`<em style="left:${Math.min(100,avgA/vmax*100)}%" title="rata-rata aktual"></em>`:''}</span></td>
+        <td class="r">${dv==null?'–':`<span class="sl-dl ${dv>=0?'up':'dn'}">${dv>=0?'▲':'▼'} ${Math.abs(dv)}%</span>`}</td>
+        <td class="r">${isA?'<span class="mini">–</span>':`<span class="sl-cm"><b>${totP?Math.round(acc/totP*100):0}%</b><i><b style="width:${totP?acc/totP*100:0}%"></b></i></span>`}</td>
+        <td>${top?`<span class="sl-top"><b class="num">${esc(top.item)}</b><span>${esc(top.po)}</span></span><span class="sl-sh">${v?Math.round(top.v/v*100):0}%</span><small class="sl-more">${tc?esc(tc[0]):''}${np>1?` · +${np-1} PO lain`:''}</small>`:'<span class="mini">'+(isA?'rincian di Input Output':'–')+'</span>'}</td><td class="r">${o.lv?`<span class="sl-late">${fRp(o.lv)}</span>`:'<span class="sl-ok">✓</span>'}</td></tr>`); }); });
+  $('slTbl').innerHTML=`<colgroup><col style="width:92px"><col style="width:112px"><col style="width:92px"><col style="width:112px"><col><col style="width:96px"><col style="width:92px"><col style="width:196px"><col style="width:104px"></colgroup><thead><tr><th>Minggu</th><th>Periode</th><th class="r">Qty pack</th><th class="r">Nilai</th><th>Komposisi nilai</th><th class="r" title="dibanding rata-rata aktual mingguan">Δ rata-rata</th><th class="r">Kumulatif</th><th>Penyumbang terbesar</th><th class="r">Lewat SW</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="9" class="empty">Tidak ada data.</td></tr>'}</tbody>`+
+    `<tfoot><tr><td colspan="2">Total proyeksi${+$('slH').value?' '+$('slH').value+' minggu':' on hand'}</td><td class="r num">${nf.format(Math.round(totQ))}</td><td class="r"><b class="sl-v">${fRp(totP)}</b></td><td><span class="mini">rata-rata ${fRp(avgP)} / minggu</span></td><td></td><td class="r"><span class="sl-cm"><b>100%</b></span></td><td></td><td class="r">${lateV?`<span class="sl-late">${fRp(lateV)}</span>`:'<span class="sl-ok">✓</span>'}</td></tr></tfoot>`;
+  $('slTbl').querySelectorAll('tr[data-w]').forEach(tr=>{ tr.onclick=()=>slDetail(+tr.dataset.w); tr.onkeydown=e=>{ if(e.key==='Enter') slDetail(+tr.dataset.w); }; });
   $('slNote').innerHTML=`Proyeksi = sisa order × harga per pack, dibagi ke minggu sesuai jam kerja yang dijadwalkan simulasi (item yang dipecah karena supply sebagian ikut terbagi). Aktual = nilai di Log_Output (atau qty × harga bila kosong), diambil dari 300 input terakhir.${noPrice.size?` <b class="neg">${noPrice.size} PO·item belum punya harga</b> sehingga nilainya 0 — lengkapi di menu Harga Item.`:''}`; }
 function salesMonth(a,b){ const out=[]; SIM.rows.filter(r=>r.q.sisa>0&&r.dur>0).forEach(r=>{ const pr=priceOf(r.q.po,r.q.item); (r.segs||[{s:r.start,e:r.end,qty:r.q.sisa}]).forEach(z=>{ let tot=0, inM=0; (SIM.cal||[]).forEach(iv=>{ const x=Math.max(iv[0],z.s), y=Math.min(iv[1],z.e); if(y>x){ tot+=y-x; const x2=Math.max(x,a,Date.now()), y2=Math.min(y,b); if(y2>x2) inM+=y2-x2; } }); if(tot) out.push(z.qty*pr*inM/tot); }); }); return out; }
 let SL_TIP=null;
