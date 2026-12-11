@@ -760,3 +760,5 @@ main{padding-left:0!important}
 #rmTbl input[type=checkbox]{width:auto;min-height:0}
 #rmTbl tr.rm-po td:first-child{padding-left:8px}#rmTbl tr.rm-po td:has(.rm-arrow){padding-left:18px}
 #rmTbl tr.rm-item>td{vertical-align:top;padding-top:9px;padding-bottom:9px}
+#rmTbl .rm-tg{font-size:10.5px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+#rmTbl .rm-aff{color:var(--ink-2);font-weight:600}

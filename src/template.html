@@ -513,7 +513,7 @@ function poSummary(rows,P){
     const gap=(end&&sw)?(sw-end)/DAY:null;
     const riskTL=status==='CLOSED'?'Selesai':end==null?'Belum dijadwalkan':gap<0?'Terlambat':gap<P.mepet?'Mepet':'Aman';
     // Kendala item (supply packaging/foil/approval) yang masih terbuka ikut menentukan risiko
-    const KK=D.kendala||{}, kdi=status==='CLOSED'?[]:rs.filter(r=>r.sisa>0&&KK[r.item]&&KD_OPEN(KK[r.item].status)).map(r=>{ const k=KK[r.item], eta=kdEta(k,r.po,r.item);
+    const KK=D.kendala||{}, kdi=status==='CLOSED'?[]:rs.filter(r=>r.sisa>0&&kdHit(KK[r.item],r.po,r.item)).map(r=>{ const k=KK[r.item], eta=kdHit(k,r.po,r.item).eta;
       const sr=rows.filter(x=>x.q.po===po&&x.q.item===r.item&&x.q.sisa>0), st=sr.length?Math.min(...sr.map(x=>x.start)):null, en=sr.length?Math.max(...sr.map(x=>x.end)):null;
       const eEnd=eta?(st&&st>=eta?en:eta+(en&&st?en-st:0)):null; return {item:r.item,kat:k.kat||'Kendala',status:k.status,eta,nc:k.nc&&!eta,blocked:!eta,eEnd}; });
     let kd=null, gapK=null, risk=riskTL;
@@ -575,13 +575,20 @@ const KD_KAT=['Packaging GCP belum tersedia','Foil belum tersedia','Material / k
 const KD_OPEN=s=>!/tersedia|selesai/i.test(s||''); let KDSEL=new Set(), KDV=[], KDMAP={};
 // ETA kendala = tanggal siap material (Kesiapan Material); kolom ETA lama di Kendala_Item hanya cadangan
 function kdEta(k,po,it){ const RD=(typeof ST!=='undefined'&&ST&&ST.ready)||(D&&D.ready)||{}; return readyFor(RD,po,it||(k&&k.item))||(k&&k.eta?parseDT(k.eta):null); }
-function kdTxt(k,po,it){ if(!k) return ''; const e=kdEta(k,po,it); return (k.kat||'Kendala')+(e?' · siap '+fD(e):k.nc?' · belum ada komitmen':''); }
+// Apakah kendala item (masih terbuka) mengenai PO ini? Per PO: bila PO punya tanggal siap -> kena hanya bila tanggalnya belum lewat.
+// Bila PO tanpa tanggal tetapi item/PO lain sudah diberi tanggal -> PO ini dianggap aman (tanggal diisi selektif). Tanpa tanggal sama sekali -> kena (belum ada ETA).
+function kdHit(k,po,it){ it=it||(k&&k.item); if(!k||!KD_OPEN(k.status)) return null; const RD=(typeof ST!=='undefined'&&ST&&ST.ready)||(D&&D.ready)||{}, e=kdEta(k,po,it), now=Date.now();
+  if(e) return e>now?{eta:e,nc:false}:null;
+  const any=Object.values(RD).some(o=>o&&o.item===it&&(o.mg||o.pk)); return any?null:{eta:null,nc:!!k.nc}; }
+function kdTxt(k,po,it){ const h=kdHit(k,po,it); if(!h) return ''; return (k.kat||'Kendala')+(h.eta?' · siap '+fD(h.eta):h.nc?' · belum ada komitmen':''); }
 function kdRows(){ const K=D.kendala||{}, by={}, now=Date.now();
   D.recap.filter(r=>!isTamp(r)&&r.sisa>0&&r.po!=='TBA').forEach(r=>{ const x=by[r.item]=by[r.item]||{item:r.item,program:r.program,rows:[],sisa:0,nilai:0,out:0,qty:0,cust:new Set(),sw:null}; x.rows.push(r); x.sisa+=r.sisa; x.nilai+=r.nilai||0; x.out+=r.output||0; x.qty+=r.qty; x.cust.add(r.cust); const t=parseDT(r.sw); if(t&&(!x.sw||t<x.sw)) x.sw=t; });
   return Object.values(by).map(x=>{ const k=K[x.item]||null, sr=SIM.rows.filter(r=>r.q.item===x.item&&r.q.sisa>0); const start=sr.length?Math.min(...sr.map(r=>r.start)):null, end=sr.length?Math.max(...sr.map(r=>r.end)):null;
-    const etas=x.rows.map(r=>kdEta(k,r.po,x.item)).filter(Boolean), eta=etas.length?Math.max(...etas):null, wait=!!(eta&&eta>now), kOpen=!!(k&&KD_OPEN(k.status));
-    const open=kOpen||wait, nc=!!(k&&k.nc&&!eta), kat=k&&k.kat?k.kat:wait?'Menunggu material (belum ada keterangan)':'';
-    return Object.assign(x,{k,open,kOpen,wait,nc,kat,bp:x.out===0,start,end,eta,etaGap:open&&eta&&x.sw?(x.sw-eta)/DAY:null,schedEarly:kOpen&&!wait&&eta&&start&&start<eta,cust:[...x.cust].join(', '),m:D.masterMap[x.item]||{}}); })
+    const kOpen=!!(k&&KD_OPEN(k.status)), RD=ST.ready||{};
+    const hits=x.rows.map(r=>{ const h=kOpen?kdHit(k,r.po,x.item):null, e=h?h.eta:readyFor(RD,r.po,x.item); return h||(e&&e>now)?{r,eta:e,nc:h?h.nc:false}:null; }).filter(Boolean);
+    const aff=hits.map(h=>h.r), etas=hits.map(h=>h.eta).filter(Boolean), eta=etas.length?Math.max(...etas):null, wait=!!(eta&&eta>now), open=aff.length>0, nc=hits.some(h=>h.nc);
+    const swA=aff.map(r=>parseDT(r.sw)).filter(Boolean), sw1=swA.length?Math.min(...swA):null, kat=kOpen&&k.kat?k.kat:open?'Menunggu material (belum ada keterangan)':'';
+    return Object.assign(x,{k,open,kOpen,wait,nc,kat,aff,swA:sw1,bSisa:aff.reduce((a,r)=>a+r.sisa,0),bNilai:aff.reduce((a,r)=>a+(r.nilai||0),0),bp:x.out===0,start,end,eta,etaGap:open&&eta&&sw1?(sw1-eta)/DAY:null,schedEarly:kOpen&&!wait&&eta&&start&&start<eta,cust:[...x.cust].join(', '),m:D.masterMap[x.item]||{}}); })
    .sort((a,b)=>(a.sw||9e15)-(b.sw||9e15)||b.nilai-a.nilai); }
 function renderKendala(){ if(!D||!SIM) return; const ed=canEditUI();
   const kats=[...new Set(KD_KAT.concat(Object.values(D.kendala||{}).map(k=>k.kat).filter(Boolean)))];
@@ -589,22 +596,22 @@ function renderKendala(){ if(!D||!SIM) return; const ed=canEditUI();
   $('kdEdKatS').innerHTML=kats.map(k=>`<option>${esc(k)}</option>`).join('')+'<option value="__new">Lainnya — tulis sendiri…</option>';
   const A=kdRows(); KDV=A; KDMAP={}; A.forEach(x=>KDMAP[x.item]=x);
   const L=A.filter(x=>x.bp||x.open);
-  const blk=L.filter(x=>x.open), pos=new Set(L.flatMap(x=>x.rows.map(r=>r.po))), posB=new Set(blk.flatMap(x=>x.rows.map(r=>r.po)));
+  const blk=L.filter(x=>x.open), pos=new Set(L.flatMap(x=>x.rows.map(r=>r.po))), posB=new Set(blk.flatMap(x=>x.aff.map(r=>r.po)));
   const sum=(A,f)=>A.reduce((a,x)=>a+f(x),0), late=blk.filter(x=>x.etaGap!=null&&x.etaGap<0), noEta=blk.filter(x=>!x.eta&&!x.nc), ncL=blk.filter(x=>x.nc), early=blk.filter(x=>x.schedEarly), unf=L.filter(x=>!x.k&&!x.eta);
-  const nearB=blk.filter(x=>x.sw).sort((a,b)=>a.sw-b.sw)[0];
-  const topKat={}; blk.forEach(x=>{ const k=x.kat||'Lainnya'; const t=topKat[k]=topKat[k]||{n:0,nilai:0,sisa:0}; t.n++; t.nilai+=x.nilai; t.sisa+=x.sisa; }); const TK=Object.entries(topKat).sort((a,b)=>b[1].nilai-a[1].nilai);
-  $('kdBrief').innerHTML=L.length?`<b class="kd-bh">Untuk meeting</b> ${blk.length?`<span><b>${blk.length} item</b> (${posB.size} PO, <b>${nf.format(sum(blk,x=>x.sisa))} pack</b>, nilai <b>${fRp(sum(blk,x=>x.nilai))}</b>) belum bisa diproduksi`+(TK.length?`, terutama karena <b>${esc(TK[0][0])}</b> (${TK[0][1].n} item, ${fRp(TK[0][1].nilai)})`:'')+`.`+(nearB?` SW paling dekat yang tertahan: <b>${fD(nearB.sw)}</b> (${esc(nearB.item)}).`:'')+(late.length?` <b class="kd-l">${late.length} item</b> tanggal siap materialnya jatuh <b>setelah SW</b>.`:'')+(ncL.length?` <b class="kd-l">${ncL.length} item</b> belum ada <b>komitmen pengiriman</b> dari supplier.`:'')+(noEta.length?` ${noEta.length} item belum punya tanggal siap.`:'')+'</span>':`<span>Belum ada item yang ditandai kendala. ${unf.length} item belum produksi menunggu keterangan${ed?' — centang item lalu isi kendalanya':''}.</span>`}`:'<span>Tidak ada item untuk ditampilkan.</span>';
+  const nearB=blk.filter(x=>x.swA).sort((a,b)=>a.swA-b.swA)[0];
+  const topKat={}; blk.forEach(x=>{ const k=x.kat||'Lainnya'; const t=topKat[k]=topKat[k]||{n:0,nilai:0,sisa:0}; t.n++; t.nilai+=x.bNilai; t.sisa+=x.bSisa; }); const TK=Object.entries(topKat).sort((a,b)=>b[1].nilai-a[1].nilai);
+  $('kdBrief').innerHTML=L.length?`<b class="kd-bh">Untuk meeting</b> ${blk.length?`<span><b>${blk.length} item</b> (${posB.size} PO, <b>${nf.format(sum(blk,x=>x.bSisa))} pack</b>, nilai <b>${fRp(sum(blk,x=>x.bNilai))}</b>) belum bisa diproduksi`+(TK.length?`, terutama karena <b>${esc(TK[0][0])}</b> (${TK[0][1].n} item, ${fRp(TK[0][1].nilai)})`:'')+`.`+(nearB?` SW paling dekat yang tertahan: <b>${fD(nearB.swA)}</b> (${esc(nearB.item)}).`:'')+(late.length?` <b class="kd-l">${late.length} item</b> tanggal siap materialnya jatuh <b>setelah SW</b>.`:'')+(ncL.length?` <b class="kd-l">${ncL.length} item</b> belum ada <b>komitmen pengiriman</b> dari supplier.`:'')+(noEta.length?` ${noEta.length} item belum punya tanggal siap.`:'')+'</span>':`<span>Belum ada item yang ditandai kendala. ${unf.length} item belum produksi menunggu keterangan${ed?' — centang item lalu isi kendalanya':''}.</span>`}`:'<span>Tidak ada item untuk ditampilkan.</span>';
   const tile=(l,v,sm,c)=>`<div class="${c||''}"><span>${l}</span><b>${v}</b><small>${sm}</small></div>`;
-  $('kdKpi').innerHTML=tile('Item tertahan',`${blk.length}<em>/ ${L.length}</em>`,`${unf.length} item belum produksi tanpa keterangan`,'acc')+tile('PO terdampak',posB.size,`dari ${pos.size} PO belum produksi / tertahan`)+tile('Qty tertahan',nf.format(sum(blk,x=>x.sisa))+'<em>pack</em>',`${nf1.format(sum(blk,x=>sum(SIM.rows.filter(r=>r.q.item===x.item&&r.q.sisa>0),r=>r.dur)))} jam kerja folding`)+tile('Nilai tertahan',fRp(sum(blk,x=>x.nilai)),'harga SO × sisa','acc')+tile('Siap setelah SW',late.length,(late.length?'item berisiko telat kirim':'tidak ada')+(ncL.length?` · ${ncL.length} belum ada komitmen kirim`:''),late.length||ncL.length?'bad':'')+tile('Kendala tanpa tanggal siap',noEta.length+ncL.length,noEta.length+ncL.length?'isi tanggal MG / packaging siap':'semua sudah bertanggal',noEta.length+ncL.length?'warn':'');
+  $('kdKpi').innerHTML=tile('Item tertahan',`${blk.length}<em>/ ${L.length}</em>`,`${unf.length} item belum produksi tanpa keterangan`,'acc')+tile('PO terdampak',posB.size,`dari ${pos.size} PO belum produksi / tertahan`)+tile('Qty tertahan',nf.format(sum(blk,x=>x.bSisa))+'<em>pack</em>',`${nf1.format(sum(blk,x=>sum(SIM.rows.filter(r=>r.q.item===x.item&&r.q.sisa>0&&x.aff.some(a=>a.po===r.q.po)),r=>r.dur)))} jam kerja folding`)+tile('Nilai tertahan',fRp(sum(blk,x=>x.bNilai)),'harga SO × sisa','acc')+tile('Siap setelah SW',late.length,(late.length?'item berisiko telat kirim':'tidak ada')+(ncL.length?` · ${ncL.length} belum ada komitmen kirim`:''),late.length||ncL.length?'bad':'')+tile('Kendala tanpa tanggal siap',noEta.length+ncL.length,noEta.length+ncL.length?'isi tanggal MG / packaging siap':'semua sudah bertanggal',noEta.length+ncL.length?'warn':'');
   const bars=(title,rows,tot,g)=>`<div class="kd-v"><h4>${title}</h4>${rows.length?rows.map(([n,v,s2])=>`<div class="kd-bar clk" role="button" tabindex="0" data-kdb="${g}" data-kdn="${esc(n)}" title="Klik untuk melihat item terdampak"><span>${esc(n)}</span><i><b style="width:${tot?Math.max(2,Math.round(v/tot*100)):0}%"></b></i><em>${fRp(v)}</em><small>${s2}</small></div>`).join(''):'<p class="mini">Belum ada data kendala.</p>'}</div>`;
-  const totB=sum(blk,x=>x.nilai), byC={}, byM={};
-  blk.forEach(x=>{ x.rows.forEach(r=>{ const v=r.nilai||0; byC[r.cust]=(byC[r.cust]||0)+v; const t=parseDT(r.sw), mk=t?BLN[new Date(t).getMonth()]+' '+new Date(t).getFullYear():'Tanpa SW'; byM[mk]=byM[mk]||{v:0,t:t||9e15}; byM[mk].v+=v; }); });
+  const totB=sum(blk,x=>x.bNilai), byC={}, byM={};
+  blk.forEach(x=>{ x.aff.forEach(r=>{ const v=r.nilai||0; byC[r.cust]=(byC[r.cust]||0)+v; const t=parseDT(r.sw), mk=t?BLN[new Date(t).getMonth()]+' '+new Date(t).getFullYear():'Tanpa SW'; byM[mk]=byM[mk]||{v:0,t:t||9e15}; byM[mk].v+=v; }); });
   $('kdVis').innerHTML=bars('Nilai tertahan per kategori',TK.map(([k,t])=>[k,t.nilai,`${t.n} item · ${nf.format(t.sisa)} pack`]),totB,'kat')+bars('Per customer',Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[c,v,totB?Math.round(v/totB*100)+'%':'']),totB,'cust')+bars('Per bulan SW',Object.entries(byM).sort((a,b)=>a[1].t-b[1].t).map(([m,o])=>[m,o.v,totB?Math.round(o.v/totB*100)+'%':'']),totB,'mon');
   $('kdVis').querySelectorAll('[data-kdb]').forEach(el=>{ const f=()=>kdDetail(el.dataset.kdb,el.dataset.kdn,blk); el.onclick=f; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); f(); } }; });
   KDSEL=new Set([...KDSEL].filter(i=>KDMAP[i])); }
 function kdDetail(g,name,blk){
   const mk=t=>{ const d=new Date(t); return BLN[d.getMonth()]+' '+d.getFullYear(); };
-  const rows=[]; blk.forEach(x=>x.rows.forEach(r=>{ const t=parseDT(r.sw); const ok=g==='kat'?(x.kat||'Lainnya')===name:g==='cust'?r.cust===name:(t?mk(t):'Tanpa SW')===name; if(ok) rows.push({x,r,t}); }));
+  const rows=[]; blk.forEach(x=>x.aff.forEach(r=>{ const t=parseDT(r.sw); const ok=g==='kat'?(x.kat||'Lainnya')===name:g==='cust'?r.cust===name:(t?mk(t):'Tanpa SW')===name; if(ok) rows.push({x,r,t}); }));
   rows.sort((a,b)=>(a.t||9e15)-(b.t||9e15)||b.r.nilai-a.r.nilai);
   const items=new Set(rows.map(o=>o.x.item)), pos=new Set(rows.map(o=>o.r.po)), sisa=rows.reduce((a,o)=>a+o.r.sisa,0), nilai=rows.reduce((a,o)=>a+(o.r.nilai||0),0);
   const chip=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
@@ -1186,7 +1193,7 @@ function renderRekap(){ if(!D) return; const cs=$('rkCust'), cv=cs.value; cs.inn
   const gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
   const neg=v=>v>0?`<span class="rk-neg">(${nf.format(v)})</span>`:'0';
   let prev=null, n=0; const body=L.map(r=>{ const k=gk(r), sep=g&&prev!==null&&k!==prev; prev=k; n++;
-    const mc=r.cp?r.sisa/r.cp:null, kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null;
+    const mc=r.cp?r.sisa/r.cp:null, kd=kdHit(KK[r.item],r.po,r.item)?KK[r.item]:null;
     const pi=(D.poInfo||{})[r.po]||{};
     const note=[pi.purpose==='SET ORDER'?'<b class="rk-ns">Set order'+(pi.dest?' · dest '+esc(pi.dest):'')+'</b>':'', pi.event?'<b class="rk-ne">Butuh event label'+(pi.dupro?' · DUPRO '+esc(pi.dupro):'')+'</b>':'', kdOn&&kd?esc(kdTxt(kd,r.po,r.item)):''].filter(Boolean).join('<br>');
     const _n=kdOn&&kd?esc(kdTxt(kd,r.po,r.item)):'';
@@ -1212,7 +1219,7 @@ async function rekapPDF(){ const btn=$('rkPrint'); btn.disabled=true; const lbl=
     const L=rekapRows(), g=$('rkGrp').value, kdOn=$('rkKd').checked, KK=D.kendala||{}, gk=r=>g==='item'?r.item:g==='sw'?r.sw:g==='po'?r.po:'';
     const N=v=>v>0?'('+nf.format(v)+')':'0', body=[], meta=[]; let prev=null, n=0;
     L.forEach(r=>{ const k=gk(r); if(g&&prev!==null&&k!==prev){ body.push([{content:'',colSpan:12,styles:{fillColor:[200,200,200],minCellHeight:1.8,cellPadding:0,fontSize:1}}]); meta.push('sep'); } prev=k; n++;
-      const kd=KK[r.item]&&KD_OPEN(KK[r.item].status)?KK[r.item]:null, note=kdOn&&kd?kdTxt(kd,r.po,r.item):'';
+      const kd=kdHit(KK[r.item],r.po,r.item)?KK[r.item]:null, note=kdOn&&kd?kdTxt(kd,r.po,r.item):'';
       const pi=(D.poInfo||{})[r.po]||{}, note2=[pi.purpose==='SET ORDER'?'SET ORDER'+(pi.dest?' (dest '+pi.dest+')':''):'',pi.event?'BUTUH EVENT LABEL'+(pi.dupro?' · DUPRO '+pi.dupro:''):'',note].filter(Boolean).join(' · ');
       body.push([n,r.cust,r.po+(pi.purpose==='SET ORDER'?'\nSET ORDER':'')+(pi.event?'\nEVENT LABEL':''),r.item,r.program,r.sw?fD(parseDT(r.sw)):'-',nf.format(r.qty),nf.format(r.output||0),N(r.sisa),r.cp?N(Math.ceil(r.sisa/r.cp)):'-',r.status==='BELUM PRODUKSI'?'Belum':r.status==='ON PROGRESS'?'Progress':r.status==='CLOSED'?'Closed':r.status,note2]); meta.push((r.status==='ON PROGRESS'?'op':'')+(pi.purpose==='SET ORDER'?' set':'')); });
     const tQ=L.reduce((a,r)=>a+r.qty,0), tO=L.reduce((a,r)=>a+(r.output||0),0), tS=L.reduce((a,r)=>a+r.sisa,0), tM=L.reduce((a,r)=>a+(r.cp?Math.ceil(r.sisa/r.cp):0),0);
@@ -1263,7 +1270,7 @@ function renderReady(){ if(!D||!SIM) return; const ed=canEditUI(), RD=ST.ready||
   const G={}; SIM.rows.forEach(r=>{ if(!(r.q.sisa>0)) return; const g=G[r.q.item]=G[r.q.item]||{item:r.q.item,lini:r.q.lini,program:r.q.program,sisa:0,rows:[],sw:null};
     g.sisa+=r.q.sisa; g.rows.push(r); if(r.sw&&(!g.sw||r.sw<g.sw)) g.sw=r.sw; });
   Object.values(G).forEach(g=>{ g.r=RD[g.item]; g.eff=rmEff(g.r); g.rows.sort((a,b)=>(a.sw||9e15)-(b.sw||9e15)); g.rows.forEach(r=>{ r._ov=rmOv(RD,r.q.po,r.q.item); r._eff=readyFor(RD,r.q.po,r.q.item); r._wait=r._eff&&r._eff>now; }); g.wait=g.rows.some(r=>r._wait);
-    g.x=KDMAP[g.item]||null; g.k=(D.kendala||{})[g.item]||null; g.kOpen=!!(g.k&&KD_OPEN(g.k.status)); g.bad=g.kOpen||g.wait; g.kat=g.k&&g.k.kat?g.k.kat:''; g.set=!!(g.eff||g.rows.some(r=>r._ov)||g.k); g.bp=g.x?g.x.bp:false; g.nilai=g.x?g.x.nilai:null; });
+    g.x=KDMAP[g.item]||null; g.k=(D.kendala||{})[g.item]||null; g.kOpen=!!(g.k&&KD_OPEN(g.k.status)); g.bad=g.x?g.x.open:(g.kOpen||g.wait); g.affPo=g.kOpen?g.rows.filter(r=>kdHit(g.k,r.q.po,g.item)).map(r=>r.q.po):[]; g.kat=g.k&&g.k.kat?g.k.kat:''; g.set=!!(g.eff||g.rows.some(r=>r._ov)||g.k); g.bp=g.x?g.x.bp:false; g.nilai=g.x?g.x.nilai:null; });
   let L=Object.values(G).filter(g=>(!ln||g.lini===ln)&&(!kf||(kf==='-'?!g.kat:g.kat===kf))&&(!qq.length||qq.every(w=>(g.item+' '+g.program+' '+g.rows.map(r=>r.q.po).join(' ')+' '+(g.k?g.k.kat+' '+g.k.ket+' '+g.k.pic:'')+' '+((g.r||{}).note||'')).toLowerCase().includes(w))));
   if(f==='bad') L=L.filter(g=>g.bad); else if(f==='wait') L=L.filter(g=>g.wait); else if(f==='set') L=L.filter(g=>g.set); else if(f==='none') L=L.filter(g=>g.bp&&!g.set);
   L.sort((a,b)=>(b.bad-a.bad)||((a.sw||9e15)-(b.sw||9e15))||a.item.localeCompare(b.item));
@@ -1274,7 +1281,7 @@ function renderReady(){ if(!D||!SIM) return; const ed=canEditUI(), RD=ST.ready||
   const btn=(on)=>ed?`<td><button type="button" class="btn sm" data-clr ${on?'':'disabled'} title="Kosongkan tanggal siap & catatan">Kosongkan</button></td>`:'';
   const stp=g=>!g.k?(g.wait?'<span class="pill warn">Menunggu material</span>':''):`<span class="pill ${g.kOpen?(g.k.status==='Supply sebagian'||/approval/i.test(g.k.status)?'warn':'late'):'ok'}">${esc(g.k.status)}</span>`;
   const prob=g=>{ const k=g.k, r=g.r||{}, nc=k&&k.nc&&!g.eff&&!g.rows.some(x=>x._eff);
-    const h=(k?`<b class="kd-kat">${esc(k.kat||'–')}</b> ${stp(g)}${nc?' <span class="pill late kd-sp">Belum ada komitmen</span>':''}${k.ket?`<div class="c rm-ket">${esc(k.ket)}</div>`:''}${k.pic?`<div class="c">PIC: ${esc(k.pic)}</div>`:''}`:(g.wait?stp(g):'<span class="mini">–</span>'))+(r.note?`<div class="c">Catatan: ${esc(r.note)}</div>`:'');
+    const h=(k?`<b class="kd-kat">${esc(k.kat||'–')}</b> ${stp(g)}${nc?' <span class="pill late kd-sp">Belum ada komitmen</span>':''}${k.ket?`<div class="c rm-ket">${esc(k.ket)}</div>`:''}${k.pic?`<div class="c">PIC: ${esc(k.pic)}</div>`:''}${g.kOpen&&g.rows.length>1?`<div class="c rm-aff">${g.affPo.length===g.rows.length?'berlaku untuk semua PO':g.affPo.length?'hanya PO '+g.affPo.map(esc).join(', ')+' · PO lain aman':'semua PO sudah siap — ubah status jadi selesai'}</div>`:''}`:(g.wait?stp(g):'<span class="mini">–</span>'))+(r.note?`<div class="c">Catatan: ${esc(r.note)}</div>`:'');
     return h+(ed?`<div><button type="button" class="btn sm kd-ed" data-kded="${esc(g.item)}">${k?'Ubah masalah':'Isi masalah'}</button></div>`:''); };
   const body=L.map(g=>{ const r=g.r||{}, one=g.rows.length===1, mi=m(g.item);
     const id=`<b class="num">${esc(g.item)}</b><div class="c">${esc((g.program||'').replace(/^D53\s*/,''))}</div><div class="src">${LANE_LBL[g.lini]||g.lini} · ${one?'PO '+esc(g.rows[0].q.po):g.rows.length+' PO'}${mi.ct?' · CT '+mi.ct:''}${mi.packing?' · '+esc(mi.packing):''}</div>`;
@@ -1284,7 +1291,7 @@ function renderReady(){ if(!D||!SIM) return; const ed=canEditUI(), RD=ST.ready||
       <td>${one?plan(g.rows[0]):`<span class="mini">mulai ${fDT(Math.min(...g.rows.map(x=>x.start)))}</span>`}</td>${btn(g.eff||r.note)}</tr>`;
     if(one) return head;
     return head+g.rows.map(x=>{ const o=x._ov||RD[x.q.po+'|'+x.q.item]||{}, inh=g.eff?'ikut item: '+fDT(g.eff):'ikut item: siap';
-      return `<tr class="rm-po ${x._wait?'rm-wait':''} ${x._ov?'rm-ov':''}" data-it="${esc(g.item)}" data-po="${esc(x.q.po)}">${ed?'<td></td>':''}<td><span class="rm-arrow">↳</span> <b class="num">${esc(x.q.po)}</b><div class="c"><span class="mini">${x._ov?'<b class="rm-own">tanggal khusus PO ini</b>':esc(inh)}</span></div></td><td class="r num">${nf.format(x.q.sisa)}</td><td class="num">${x.sw?fD(x.sw):'–'}</td>
+      return `<tr class="rm-po ${x._wait?'rm-wait':''} ${x._ov?'rm-ov':''}" data-it="${esc(g.item)}" data-po="${esc(x.q.po)}">${ed?'<td></td>':''}<td><span class="rm-arrow">↳</span> <b class="num">${esc(x.q.po)}</b><div class="c"><span class="mini">${x._ov?'<b class="rm-own">tanggal khusus PO ini</b>':esc(inh)}</span>${g.kOpen?(kdHit(g.k,x.q.po,g.item)?' <span class="pill late rm-tg">kena kendala</span>':' <span class="pill ok rm-tg">aman</span>'):''}</div></td><td class="r num">${nf.format(x.q.sisa)}</td><td class="num">${x.sw?fD(x.sw):'–'}</td>
         <td>${ed?`<input data-k="note" value="${esc(o.note||'')}" placeholder="catatan khusus PO ini (mis. packaging PO ini telat)">`:esc(o.note||'')}</td>
         <td>${ed?inp('mg',o.mg,inh):(o.mg?fDT(parseDT(o.mg)):'<span class="mini">–</span>')}</td><td>${ed?inp('pk',o.pk,inh):(o.pk?fDT(parseDT(o.pk)):'<span class="mini">–</span>')}</td>
         <td>${plan(x)}</td>${btn(o.mg||o.pk||o.note)}</tr>`; }).join(''); }).join('');
@@ -1315,7 +1322,7 @@ function ikhDocs(){ const dISO=IKH_DATE, ln=$('ikhLane').value, sf=$('ikhShift')
     LANES.filter(l=>!ln||l===ln).forEach(l=>{
       const rows=SIM.rows.filter(r=>r.q.lini===l&&r.dur>0&&r.start<sh.e&&r.end>sh.s).map(r=>{ const tot=r.dur*HOUR, ov=Math.max(0,Math.min(r.end,sh.e)-Math.max(r.start,sh.s)), done=Math.min(tot,workIn(r.start,Math.min(r.end,sh.e)));
         const qty=Math.min(r.q.sisa,Math.round(r.q.sisa*ov/tot)), bal=Math.max(0,r.q.sisa-Math.round(r.q.sisa*done/tot));
-        const kd=(D.kendala||{})[r.q.item], rd=readyFor(ST.ready,r.q.po,r.q.item);
+        const kd=kdHit((D.kendala||{})[r.q.item],r.q.po,r.q.item)?(D.kendala||{})[r.q.item]:null, rd=readyFor(ST.ready,r.q.po,r.q.item);
         const ket=[kd&&KD_OPEN(kd.status)?kd.kat:'', rd&&rd>sh.s?'Material siap '+fDT(rd):''].filter(Boolean).join(' · ');
         return {r,qty,bal,ket,a:Math.max(r.start,sh.s),b:Math.min(r.end,sh.e)}; }).filter(x=>x.qty>0);
       if(rows.length) docs.push({sh,lane:l,rows,mp:Math.max(...rows.map(x=>x.r.mp))}); }); });
