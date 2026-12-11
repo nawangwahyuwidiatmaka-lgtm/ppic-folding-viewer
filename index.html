@@ -1133,7 +1133,7 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
           <div class="seg" role="group" aria-label="Dasar beban"><button type="button" data-llb="sw" class="on">Beban per bulan SW</button><button type="button" data-llb="plan">Beban sesuai jadwal</button></div>
         </div>
         <div class="oc-wrap">
-          <div class="oc-top"><div class="seg" role="group" aria-label="Periode ringkasan"><button type="button" data-ocp="m" class="on">Bulan ini</button><button type="button" data-ocp="c">Akumulasi s.d. bulan ini</button></div><p class="mini" id="ocNote"></p></div>
+          <div class="oc-top"><div class="seg" role="group" aria-label="Periode ringkasan"><button type="button" data-ocp="m" class="on">Bulan ini</button><button type="button" data-ocp="c">Akumulasi s.d. bulan ini</button><button type="button" data-ocp="a">Semua on hand order</button></div><p class="mini" id="ocNote"></p></div>
           <div class="oc-k" id="ocK"></div>
           <div class="oc-g">
             <figure class="oc-fig"><figcaption><div><b>Order vs Kapasitas per Bulan</b><small>Batang terang = order per bulan SW, gelap = sudah output; kotak abu = kapasitas; garis = produksi (padat aktual, putus-putus rencana)</small></div><span class="oc-leg" id="ocLegM"></span></figcaption><div id="ocMon" class="ll-ch"></div></figure>
@@ -2713,14 +2713,15 @@ function ocData(M){
 }
 function renderOC(M){ const el=$('ocMon'); if(!el) return; const {ms,rate}=ocData(M); if(!ms.length){ el.innerHTML='<p class="empty">Belum ada data.</p>'; return; }
   document.querySelectorAll('[data-ocp]').forEach(b=>b.classList.toggle('on',b.dataset.ocp===OCP));
-  const cur=ms.find(m=>m.cur)||ms[ms.length-1], ci=ms.indexOf(cur), A=OCP==='m'?cur:ms.slice(0,ci+1).reduce((a,m)=>({order:a.order+m.order,out:a.out+m.out,os:a.os+m.os,act:a.act+m.act,plan:a.plan+m.plan,cap:a.cap+m.cap,prod:a.prod+m.prod}),{order:0,out:0,os:0,act:0,plan:0,cap:0,prod:0});
-  const gap=A.prod-A.order, ld=A.cap?A.prod/A.cap:null, per=OCP==='m'?mLbl(cur.t):'s.d. '+mLbl(cur.t);
+  const cur=ms.find(m=>m.cur)||ms[ms.length-1], ci=ms.indexOf(cur), sel=OCP==='a'?ms.filter((m,i)=>i>=ci||m.os>0):ms.slice(0,ci+1), A=OCP==='m'?cur:sel.reduce((a,m)=>({order:a.order+m.order,out:a.out+m.out,os:a.os+m.os,act:a.act+m.act,plan:a.plan+m.plan,cap:a.cap+m.cap,prod:a.prod+m.prod}),{order:0,out:0,os:0,act:0,plan:0,cap:0,prod:0});
+  if(OCP==='a'){ A.cap=ms.slice(ci).reduce((a,m)=>a+m.cap,0); A.act=A.out; }
+  const gap=OCP==='a'?A.cap-A.os:A.prod-A.order, ld=A.cap?(OCP==='a'?A.os:A.prod)/A.cap:null, last=ms[ms.length-1], per=OCP==='m'?mLbl(cur.t):OCP==='a'?'on hand ('+mLbl(sel[0].t)+'–'+mLbl(last.t)+')':'s.d. '+mLbl(cur.t);
   const k=(l,v,sm,c)=>`<div class="${c||''}"><span>${l}</span><b>${v}</b><small>${sm}</small></div>`;
   $('ocK').innerHTML=k('Order SW '+per,nf.format(A.order)+'<em>pack</em>',`${nf.format(A.out)} sudah output`,'c-ord')+k('Outstanding',nf.format(A.os)+'<em>pack</em>',A.order?Math.round(A.os/A.order*100)+'% dari order':'–','c-os')+
-    k('Output aktual',nf.format(A.act)+'<em>pack</em>','dari Log_Output','c-act')+k('Rencana produksi',nf.format(A.plan)+'<em>pack</em>','sisa menurut jadwal','c-pl')+
-    k('Kapasitas',A.cap?nf.format(Math.round(A.cap))+'<em>pack</em>':'–',`jam shift penuh × ${nf.format(Math.round(rate))} pack/jam`,'c-cap')+
-    k('Loading',ld==null?'–':Math.round(ld*100)+'<em>%</em>',(gap>=0?'produksi ≥ order, lebih ':'produksi < order, kurang ')+nf.format(Math.abs(Math.round(gap)))+' pack',ld==null?'':ld>1?'bad':ld>.85?'warn':'ok');
-  $('ocNote').textContent=`Kapasitas pack = jam shift sebulan penuh (pola default, libur dikurangi) × rata-rata ${nf.format(Math.round(rate))} pack/jam dari campuran item outstanding.`;
+    k(OCP==='a'?'Sudah output':'Output aktual',nf.format(Math.round(A.act))+'<em>pack</em>',OCP==='a'?(A.order?Math.round(A.act/A.order*100)+'% dari order on hand':'–'):'dari Log_Output','c-act')+k('Rencana produksi',nf.format(Math.round(A.plan))+'<em>pack</em>','sisa menurut jadwal','c-pl')+
+    k(OCP==='a'?'Kapasitas tersisa':'Kapasitas',A.cap?nf.format(Math.round(A.cap))+'<em>pack</em>':'–',OCP==='a'?`${mLbl(cur.t)} s.d. ${mLbl(last.t)} × ${nf.format(Math.round(rate))} pack/jam`:`jam shift penuh × ${nf.format(Math.round(rate))} pack/jam`,'c-cap')+
+    k('Loading',ld==null?'–':Math.round(ld*100)+'<em>%</em>',OCP==='a'?(gap>=0?'sisa order ÷ kapasitas tersisa · cadangan ':'sisa order melebihi kapasitas, kurang ')+nf.format(Math.abs(Math.round(gap)))+' pack':(gap>=0?'produksi ≥ order, lebih ':'produksi < order, kurang ')+nf.format(Math.abs(Math.round(gap)))+' pack',ld==null?'':ld>1?'bad':ld>.85?'warn':'ok');
+  $('ocNote').textContent=(OCP==='a'?`Semua on hand order: bulan ${mLbl(sel[0].t)} s.d. ${mLbl(last.t)} (bulan berjalan sampai SW terakhir, plus bulan lalu yang masih outstanding). `:'')+`Kapasitas pack = jam shift sebulan penuh (pola default, libur dikurangi) × rata-rata ${nf.format(Math.round(rate))} pack/jam dari campuran item outstanding.`;
   const SER=[['os','Order (per SW)','var(--oc-ord)'],['out','Sudah output','var(--oc-out)'],['prod','Produksi: aktual / rencana','var(--oc-plan)'],['cap','Kapasitas','var(--ink-3)']];
   const leg=(id,list)=>{ $(id).innerHTML=list.map(([k2,l,c])=>`<button type="button" data-ocs="${k2}" aria-pressed="${!OCH.has(k2)}"><i style="background:${c}" class="${k2==='cap'||k2[0]==='c'&&k2.length>3?'ln':''}"></i>${l}</button>`).join(''); $(id).querySelectorAll('[data-ocs]').forEach(b=>b.onclick=()=>{ OCH.has(b.dataset.ocs)?OCH.delete(b.dataset.ocs):OCH.add(b.dataset.ocs); renderOC(M); }); };
   leg('ocLegM',SER); leg('ocLegC',[['co','Order kumulatif','var(--s-os)'],['cpl','Produksi kumulatif','var(--s-pl)'],['ccap','Kapasitas kumulatif','var(--ink)']]);
