@@ -779,3 +779,7 @@ main{padding-left:0!important}
 #kdKpi{grid-auto-flow:column;grid-template-rows:repeat(2,auto)}
 @media (max-width:900px){#kdKpi{grid-auto-flow:row;grid-template-rows:none}}
 #kdEd .kd-dt{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:6px}
+.why.part{color:var(--accent)}
+#rmTbl .rm-qp{color:var(--accent);font-weight:600}
+#kdEd .kd-q{grid-template-columns:160px minmax(0,1fr);align-items:center}
+#kdEd .kd-part{background:var(--accent-soft);border-radius:10px;padding:10px 12px}
