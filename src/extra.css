@@ -905,3 +905,25 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 #qTbl col.c-gap{width:56px}#qTbl td.q-gap{white-space:nowrap}
 #qTbl .q-sq{display:block;font-family:var(--f-body);font-size:11px;font-weight:600;line-height:1.3;margin-top:4px;white-space:normal}
 #qTbl td.sq-after .q-sq{color:var(--ink-2)}
+/* Antrean: PO·item satu baris, mulai→selesai satu baris */
+#qTbl .q-it{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;min-width:0;white-space:nowrap}
+#qTbl .q-it b{flex:none}#qTbl .q-po{flex:none}#qTbl .q-it .lane-t{flex:none;margin:0}
+#qTbl .q-it .q-pg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--ink-3)}
+#qTbl td.ord{overflow:hidden}
+#qTbl col.c-time{width:228px}
+#qTbl td.qt3{white-space:nowrap;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+#qTbl td.qt3 b{color:var(--ink-3);font-weight:600;margin:0 5px}#qTbl td.qt3 .q-e{color:var(--ink-2)}
+@media (max-width:1200px){#qTbl col.c-time{width:206px}}
+#qTbl td.qt3 span{display:inline!important;white-space:nowrap}
+#qTbl .ord .q-pg{display:block;font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#qTbl col.c-no{width:64px}#qTbl col.c-sisa{width:80px}#qTbl col.c-pola{width:86px}#qTbl col.c-ovr{width:122px}#qTbl col.c-time{width:196px}#qTbl col.c-st{width:200px}
+#qTbl .q-po{font-size:11px;padding:1px 5px}
+@media (max-width:1200px){#qTbl col.c-time{width:180px}#qTbl col.c-st{width:170px}}
+#qTbl col.c-no{width:74px}#qTbl col.c-sisa{width:78px}#qTbl col.c-pola{width:84px}#qTbl col.c-ovr{width:134px}#qTbl col.c-dur{width:50px}#qTbl col.c-time{width:222px}#qTbl col.c-sw{width:66px}#qTbl col.c-gap{width:52px}#qTbl col.c-st{width:190px}
+#qTbl td.qt3{font-size:11px;letter-spacing:-.01em}
+#qTbl td:first-child{padding-right:10px}#qTbl .qno{gap:3px}
+@media (max-width:1200px){#qTbl col.c-time{width:200px}#qTbl col.c-st{width:160px}}
+#qTbl td.q-gap{padding-left:8px}#qTbl td:nth-last-child(3){padding-right:8px}
+#qTbl col.c-time{width:192px}#qTbl col.c-sw{width:76px}#qTbl col.c-gap{width:56px}
+@media (max-width:1200px){#qTbl col.c-time{width:180px}}
+#qTbl col.c-time{width:206px}
