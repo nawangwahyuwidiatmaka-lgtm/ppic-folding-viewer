@@ -745,3 +745,18 @@ main{padding-left:0!important}
 #rmTbl tr.rm-po input[value=""]{opacity:.7}
 .rm-arrow{color:var(--muted)}.rm-own{color:var(--warn)}
 .rm-scope{font-size:10.5px;color:var(--muted);margin-top:2px}
+/* Kendala & kesiapan material (gabungan) */
+#kesiapan .kd-brief{margin-top:2px}
+#rmTbl .c-ck{text-align:center}
+#rmTbl td .c{font-size:11.5px;color:var(--ink-3);margin-top:2px;line-height:1.35;overflow-wrap:break-word}
+#rmTbl td .c.neg{color:var(--late);font-weight:700}
+#rmTbl td.rm-prob{white-space:normal;font-size:12.5px}
+#rmTbl td.rm-prob .kd-kat{font-size:12.5px;margin-right:4px}
+#rmTbl td.rm-prob .pill{white-space:normal;line-height:1.25;font-size:11px;padding:2px 9px;display:inline-block;max-width:100%;box-sizing:border-box;vertical-align:1px}
+#rmTbl td.rm-prob .rm-ket{white-space:pre-line;color:var(--ink-2)}
+#rmTbl .kd-ed{margin-top:6px;padding:3px 10px;font-size:12px}
+#rmTbl tr.kd-risk>td{background:color-mix(in srgb,var(--late-soft) 55%,var(--surface))}
+#kdEd input[type=datetime-local]{width:100%}
+#rmTbl input[type=checkbox]{width:auto;min-height:0}
+#rmTbl tr.rm-po td:first-child{padding-left:8px}#rmTbl tr.rm-po td:has(.rm-arrow){padding-left:18px}
+#rmTbl tr.rm-item>td{vertical-align:top;padding-top:9px;padding-bottom:9px}
