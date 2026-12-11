@@ -1568,7 +1568,8 @@ function poSummary(rows,P){
     // Kendala item (supply packaging/foil/approval) yang masih terbuka ikut menentukan risiko
     const KK=D.kendala||{}, kdi=status==='CLOSED'?[]:rs.filter(r=>r.sisa>0&&kdHit(KK[r.item],r.po,r.item)).map(r=>{ const h=kdHit(KK[r.item],r.po,r.item), k=h.k, eta=h.eta;
       const sr=rows.filter(x=>x.q.po===po&&x.q.item===r.item&&x.q.sisa>0), st=sr.length?Math.min(...sr.map(x=>x.start)):null, en=sr.length?Math.max(...sr.map(x=>x.end)):null;
-      const eEnd=eta?(st&&st>=eta?en:eta+(en&&st?en-st:0)):null; return {item:r.item,kat:k.kat||'Kendala',status:k.status,eta,nc:k.nc&&!eta,blocked:!eta,eEnd}; });
+      // Tanggal siap dari Kesiapan Material sudah dipakai simulasi -> selesai = hasil simulasi. Hanya ETA lama (Kendala_Item kolom D) yang belum dikenal simulasi yang menggeser.
+      const simKnows=!!readyFor((typeof ST!=='undefined'&&ST&&ST.ready)||D.ready||{},r.po,r.item); const eEnd=eta?(simKnows&&en?en:(st&&st>=eta?en:eta+(en&&st?en-st:0))):null; return {item:r.item,kat:k.kat||'Kendala',status:k.status,eta,nc:k.nc&&!eta,blocked:!eta,eEnd}; });
     let kd=null, gapK=null, risk=riskTL;
     if(kdi.length){ const bl=kdi.filter(x=>x.blocked), kEnd=Math.max(...kdi.filter(x=>x.eEnd).map(x=>x.eEnd),end||0)||null; gapK=kEnd&&sw?(sw-kEnd)/DAY:null;
       const rk=bl.length?'Tertahan kendala':gapK==null?'Aman':gapK<0?'Terlambat':gapK<P.mepet?'Mepet':'Aman';
