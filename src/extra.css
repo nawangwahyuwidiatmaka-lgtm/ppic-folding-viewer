@@ -927,3 +927,7 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 #qTbl col.c-time{width:192px}#qTbl col.c-sw{width:76px}#qTbl col.c-gap{width:56px}
 @media (max-width:1200px){#qTbl col.c-time{width:180px}}
 #qTbl col.c-time{width:206px}
+#qTbl col.c-time{width:150px}
+#qTbl td.qt4{white-space:nowrap;font-size:11.5px;line-height:1.45;padding-right:8px}
+#qTbl td.qt4 span{display:block!important}#qTbl td.qt4 .q-e{color:var(--ink-2)}
+@media (max-width:1200px){#qTbl col.c-time{width:146px}}
