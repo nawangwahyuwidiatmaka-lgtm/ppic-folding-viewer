@@ -931,3 +931,5 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 #qTbl td.qt4{white-space:nowrap;font-size:11.5px;line-height:1.45;padding-right:8px}
 #qTbl td.qt4 span{display:block!important}#qTbl td.qt4 .q-e{color:var(--ink-2)}
 @media (max-width:1200px){#qTbl col.c-time{width:146px}}
+.sl-vl{font:700 11px var(--f-mono,monospace);fill:var(--ink)}.sl-ql{font:500 9.5px var(--f-mono,monospace);fill:var(--ink-3)}
+.sl-vl,.sl-ql{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
