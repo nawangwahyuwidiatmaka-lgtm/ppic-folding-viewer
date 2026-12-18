@@ -484,7 +484,17 @@ function cv(v){ if(v===null||v===undefined||v==='') return {};
 function upd(sheet,row,col,rows){ return {updateCells:{start:{sheetId:IDS[sheet],rowIndex:row-1,columnIndex:col-1},rows:rows.map(r=>({values:r.map(cv)})),fields:'userEnteredValue'}}; }
 function gr(sheet,r1,c1,r2,c2){ return {sheetId:IDS[sheet],startRowIndex:r1-1,endRowIndex:r2,startColumnIndex:c1-1,endColumnIndex:c2}; }
 function logReq(aksi,n,detail,who){ return {appendCells:{sheetId:IDS['Riwayat_Input'],rows:[{values:[cv({date:Date.now()}),cv('Dashboard Claude · '+(who||'-')),cv(aksi),cv(n),cv(detail)]}],fields:'userEnteredValue'}}; }
-async function write(requests){ return MCP.callTool(GS,'update_spreadsheet',{spreadsheetId:SHEET_ID,requests},{cache:false}); }
+async function write(requests){
+  // Google menolak copyPaste/autoFill pada rentang yang barisnya disembunyikan filter. Bila tab tujuan sedang difilter,
+  // filter dilepas sebentar lalu dipasang lagi (kriteria sama) dalam satu batch yang sama.
+  const tgt=new Map(); requests.forEach(r=>{ const c=r.copyPaste||r.autoFill; if(!c) return; const g=c.destination||c.range||(c.sourceAndDestination||{}).source; if(g&&g.sheetId!=null) tgt.set(g.sheetId,Math.max(tgt.get(g.sheetId)||0,g.endRowIndex||0)); });
+  if(tgt.size){ try{ const res=await MCP.callTool(GS,'get_spreadsheet',{spreadsheetId:SHEET_ID,fields:['sheets.properties.sheetId','sheets.basicFilter']},{cache:false}); const p=unwrap(res.payload)||{};
+      const pre=[], post=[]; (p.sheets||[]).forEach(sh=>{ const id=sh.properties&&sh.properties.sheetId, bf=sh.basicFilter; if(!tgt.has(id)||!bf) return;
+        const specs=(bf.filterSpecs||[]).filter(f=>f.filterCriteria&&Object.keys(f.filterCriteria).length); if(!specs.length&&!(bf.sortSpecs||[]).length) return;
+        pre.push({clearBasicFilter:{sheetId:id}}); const range=Object.assign({},bf.range); if(range.endRowIndex!=null) range.endRowIndex=Math.max(range.endRowIndex,tgt.get(id));
+        const f={range}; if(specs.length) f.filterSpecs=specs; if((bf.sortSpecs||[]).length) f.sortSpecs=bf.sortSpecs; post.push({setBasicFilter:{filter:f}}); });
+      if(pre.length) requests=pre.concat(requests,post); }catch(e){ /* tetap coba tulis apa adanya */ } }
+  return MCP.callTool(GS,'update_spreadsheet',{spreadsheetId:SHEET_ID,requests},{cache:false}); }
 
 /* ======================= STATE & FORMAT ======================= */
 let D=null, ORIG=null, ST=null, BASE=null, SIM=null, EXTRA_RULES=0;
