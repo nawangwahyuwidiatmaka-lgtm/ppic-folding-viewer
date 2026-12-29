@@ -45,7 +45,7 @@ html,body{margin:0;padding:0}
 </header>
 <div class="hero" data-sec="ringkasan"><div class="hero-in" id="hero"></div></div>
 <div class="wrap">
-  <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p></section>
+  <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p><div class="ap" id="apBox" hidden><div class="ap-h">Action plan</div><ol class="ap-l" id="apList"></ol></div></section>
   <section class="now-wrap" id="bulanini" data-sec="ringkasan" aria-label="Bulan ini"><div class="now-g">
     <div class="now-p" id="nowG"></div><div class="now-p" id="nowT"></div><div class="now-p" id="nowC"></div>
   </div></section>
@@ -793,7 +793,11 @@ function navBadges(diffs){ const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; 
     nb('nbPO',late,true); nb('nbQ',SIM.rows.filter(r=>r.q.sisa>0).length,false);
     
     nb('nbPar',diffs&&diffs.length?diffs.length:0,false);
-    const ch=$('hChips'); if(ch){ const os=pos; ch.innerHTML=[['PO aktif',os.length],['Sisa',nf.format(os.reduce((a,p)=>a+p.sisa,0))+' pack'],['Terlambat/tertahan',late]].map(x=>`<span class="hc">${x[0]} <b>${x[1]}</b></span>`).join(''); }
+    const ch=$('hChips'); if(ch){ const os=pos, P=ST.params||{}, A=actionPlan();
+      ch.innerHTML=[['PO aktif',os.length],['Sisa',nf.format(os.reduce((a,p)=>a+p.sisa,0))+' pack'],['Terlambat/tertahan',late]].map(x=>`<span class="hc">${x[0]} <b>${x[1]}</b></span>`).join('')
+        +`<span class="hc hc-p" title="Parameter simulasi aktif">${esc(P.kondisi||'–')} · mulai <b>${P.start?fDT(parseDT(P.start)):'–'}</b> · MP <b>${P.mp??'–'}</b> · ${LANES.length} lini</span>`
+        +(A.length?`<button type="button" class="hc-act ${A.some(a=>a.lv==='bad')?'bad':A.some(a=>a.lv==='warn')?'warn':''}" id="hcAct" title="Daftar tindakan">${A.length} tindakan</button>`:'');
+      const hb=$('hcAct'); if(hb) hb.onclick=()=>{ showSec('ringkasan'); setTimeout(()=>{ const ap=$('apList'); if(ap) ap.scrollIntoView({behavior:'smooth',block:'center'}); },60); }; }
   }catch(e){} }
 function stats(sim,P){ const pos=poSummary(sim.rows,P), os=pos.filter(p=>p.status!=='CLOSED');
   return {pos,os,kdb:os.filter(p=>p.risk==='Tertahan kendala').length,late:os.filter(p=>p.risk==='Terlambat').length,warn:os.filter(p=>p.risk==='Mepet').length,fin:Math.max(0,...sim.rows.filter(r=>r.q.sisa>0).map(r=>r.end))}; }
@@ -829,7 +833,21 @@ function renderLede(diffs){
   t+=`. Beban ${Math.round(SIM.util*100)}% dari jam shift tersedia sampai SW terakhir`+(SIM.util>1?', jadi perlu tambahan shift, Sabtu, MP, atau lembur.':'.');
   if(diffs.length) t+=` <em class="k k-warn">Skenario belum disimpan</em>: ${esc(diffs.join(', '))}.`;
   $('lede').innerHTML=t; $('ldPer').textContent='Batas Mepet '+ST.params.mepet+' hari · dasar '+ST.params.basis;
+  const A=actionPlan(); $('apBox').hidden=!A.length;
+  $('apList').innerHTML=A.map(a=>`<li class="ap-${a.lv}"><span class="ap-t">${a.t}</span><a href="#${a.go}" class="ap-go" data-go="${a.go}">Lihat ›</a></li>`).join('');
+  $('apList').querySelectorAll('[data-go]').forEach(x=>x.onclick=e=>{ e.preventDefault(); showSec(x.dataset.go); });
 }
+// Daftar tindakan dari data (urut urgensi): dipakai di briefing Ringkasan dan tombol "n tindakan" di header
+function actionPlan(){ if(!D||!SIM) return []; const A=[], ps=poSummary(SIM.rows,ST.params).filter(p=>p.sisa>0);
+  const late=ps.filter(p=>p.risk==='Terlambat'), hold=ps.filter(p=>p.risk==='Tertahan kendala'), mep=ps.filter(p=>p.risk==='Mepet');
+  if(late.length) A.push({lv:'bad',go:'po',t:`<b>${late.length} PO terlambat</b> (${late.slice(0,3).map(p=>esc(p.po)).join(', ')}${late.length>3?'…':''}): naikkan prioritas di antrean atau tambah shift/MP.`});
+  if(hold.length) A.push({lv:'bad',go:'kesiapan',t:`<b>${hold.length} PO tertahan kendala</b> tanpa tanggal siap material: minta komitmen supplier dan isi tanggalnya.`});
+  const K=(typeof KDV!=='undefined'&&KDV.length)?KDV:kdRows(), noEta=K.filter(x=>x.open&&!x.eta), unf=K.filter(x=>x.bp&&!x.k&&!x.eta);
+  if(noEta.length) A.push({lv:'warn',go:'kesiapan',t:`<b>${noEta.length} item kendala</b> belum punya tanggal siap MG/packaging.`});
+  if(mep.length) A.push({lv:'warn',go:'po',t:`<b>${mep.length} PO mepet</b> (gap ≤ ${ST.params.mepet} hari): pantau harian.`});
+  if(SIM.util>1) A.push({lv:'bad',go:'kapasitas',t:`Beban <b>${Math.round(SIM.util*100)}%</b> dari jam shift: perlu tambahan shift, Sabtu, MP, atau lembur.`});
+  if(unf.length) A.push({lv:'ok',go:'kesiapan',t:`<b>${unf.length} item</b> belum produksi tanpa keterangan kesiapan: lengkapi untuk akurasi jadwal.`});
+  return A; }
 
 /* ======================= GANTT ======================= */
 function renderGantt(){
