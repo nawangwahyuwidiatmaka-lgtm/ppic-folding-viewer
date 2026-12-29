@@ -934,3 +934,8 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 .sl-vl{font:700 11px var(--f-mono,monospace);fill:var(--ink)}.sl-ql{font:500 9.5px var(--f-mono,monospace);fill:var(--ink-3)}
 .sl-vl,.sl-ql{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 #fcTbl td.fc-act{white-space:nowrap}#fcTbl td.fc-act>*{vertical-align:middle}#fcTbl .fc-del{margin-left:10px}
+/* hapus saldo tampungan TBA */
+#tbaTbl .tba-act{display:inline-flex;gap:6px;justify-content:flex-end}
+#tbaTbl .tba-del{color:var(--late);border-color:color-mix(in srgb,var(--late) 35%,var(--line))}#tbaTbl .tba-del:hover:not([disabled]){background:var(--late-soft)}
+#dlgB .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}#dlgB .fgrid input{width:100%}
+#tbaHist tr.tba-hs td{background:color-mix(in srgb,var(--late-soft) 35%,var(--surface))}

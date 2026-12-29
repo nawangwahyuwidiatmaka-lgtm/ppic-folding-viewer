@@ -1205,7 +1205,7 @@ function kdData(key){
       sum:chip('Item outstanding',L.length)+chip('Sedang berjalan',L.filter(r=>r.output>0).length)+chip('Belum produksi',L.filter(r=>!r.output).length)+chip('Total sisa',nf.format(L.reduce((a,r)=>a+r.sisa,0))+' pack'),
       h:['PO','Item','Program','SW','Qty','Output','Sisa','Progress','Status'],r:L.map(r=>[esc(r.po),`<b>${esc(r.item)}</b>`,esc((r.program||'').replace(/^D53\s*/,'')),fD(parseDT(r.sw)),nf.format(r.qty),nf.format(r.output),nf.format(r.sisa),Math.round(r.qty?r.output/r.qty*100:0)+'%',pill(r.status)]),go:['po','Buka PO & Status']}; }
   case 'out7': { const dates=Object.keys(D.daily).sort(), last=dates.length?parseDT(dates[dates.length-1]):0, from=last-6*DAY;
-    const L=D.logs.filter(l=>l.shift!=='Alokasi'&&parseDT(l.tgl)>=from).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||String(a.shift).localeCompare(String(b.shift)));
+    const L=D.logs.filter(l=>l.shift!=='Alokasi'&&l.shift!=='Hapus saldo'&&parseDT(l.tgl)>=from).sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||String(a.shift).localeCompare(String(b.shift)));
     const days=dates.filter(d=>parseDT(d)>=from);
     return {t:'Output 7 hari',sub:`Output dari Log_Output ${days.length?fD(parseDT(days[0]))+' s.d. '+fD(last):''}. Alokasi TBA tidak dihitung.`,
       sum:days.map(d=>chip(fD(parseDT(d)),nf.format(D.daily[d])+' pack')).join(''),
@@ -1402,7 +1402,7 @@ function salesData(){ const cu=$('slC').value, ln=$('slL').value, H=+$('slH').va
       if(!tot){ parts.length=0; parts.push([z.e,z.e+1]); tot=1; }
       parts.forEach(([a,b])=>{ let x=a; while(x<b){ const k=wkStart(x), e=Math.min(b,k+7*DAY), q=z.qty*(e-x)/tot, v=q*pr, o=wk(Math.max(x,w0)); o.pq+=q; o.pv+=v; if(late) o.lv+=v; o.cust[c]=(o.cust[c]||0)+v;
         const key=r.q.po+'|'+r.q.item, cc=o.c[key]=o.c[key]||{po:r.q.po,item:r.q.item,cust:c,lini:r.q.lini,q:0,v:0,sw:r.sw,end:r.end,late,part:!!r.part}; cc.q+=q; cc.v+=v; x=e; } }); }); });
-  if(NA) (D.logs||[]).forEach(l=>{ const t=parseDT(l.tgl); if(!t||t<w0-NA*7*DAY) return; const rc=recOf(l.po,l.item); if(cu&&rc.cust!==cu) return; if(ln&&laneOf(l.item,D.masterMap)!==ln) return;
+  if(NA) (D.logs||[]).forEach(l=>{ if(l.shift==='Hapus saldo') return; const t=parseDT(l.tgl); if(!t||t<w0-NA*7*DAY) return; const rc=recOf(l.po,l.item); if(cu&&rc.cust!==cu) return; if(ln&&laneOf(l.item,D.masterMap)!==ln) return;
     const v=l.nilai||(l.qty||0)*priceOf(l.po,l.item), o=wk(t); o.aq+=l.qty||0; o.av+=v; });
   let L=Object.values(W).sort((a,b)=>a.t-b.t); const projW=L.filter(o=>o.pv>0), lastP=projW.length?projW[projW.length-1].t:w0;
   const hEnd=H?w0+(H-1)*7*DAY:lastP; L=L.filter(o=>o.t>=w0-NA*7*DAY&&o.t<=hEnd);
@@ -1416,7 +1416,7 @@ function renderSales(){ if(!D||!SIM||!$('slKpi')) return; const cs=$('slC'), cv=
   const P=L.filter(o=>o.t>=w0), A=L.filter(o=>o.t<w0), cur=L.find(o=>o.t===w0)||{av:0,pv:0,aq:0,pq:0};
   const totP=sum(P,o=>o.pv), totQ=sum(P,o=>o.pq), lateV=sum(P,o=>o.lv), avgA=A.length?sum(A,o=>o.av)/A.length:0, avgP=P.length?totP/P.length:0;
   const peak=P.slice().sort((a,b)=>b.pv-a.pv)[0], mS=mStart(now), mE=mNext(now);
-  const mtdA=(D.logs||[]).filter(l=>{ const t=parseDT(l.tgl); return t>=mS&&t<mE; }).reduce((a,l)=>a+(l.nilai||(l.qty||0)*priceOf(l.po,l.item)),0);
+  const mtdA=(D.logs||[]).filter(l=>{ const t=parseDT(l.tgl); return l.shift!=='Hapus saldo'&&t>=mS&&t<mE; }).reduce((a,l)=>a+(l.nilai||(l.qty||0)*priceOf(l.po,l.item)),0);
   const mP=sum(salesMonth(mS,mE),x=>x); const tile=(l,v,sm,c,k)=>`<div class="${c||''}"${k?` data-slk="${k}" role="button" tabindex="0"`:''}><span>${l}</span><b>${v}</b><small>${sm}</small></div>`;
   $('slKpi').innerHTML=tile('Minggu ini · W'+wkNo(now),fRp(cur.av+cur.pv),`aktual ${fRp(cur.av)} + proyeksi ${fRp(cur.pv)}`,'acc','w'+w0)
     +tile('Bulan ini · '+BLN[new Date(now).getMonth()],fRp(mtdA+mP),`aktual ${fRp(mtdA)} + proyeksi ${fRp(mP)}`,'')
@@ -1681,13 +1681,25 @@ function renderTBA(){
    (list.map(m=>`<tr class="${pend.has(m.item)?'le-pend':''}"><td class="num"><b>${esc(m.item)}</b></td><td style="white-space:normal">${esc((m.program||'').replace(/^D53\s*/,''))}<div class="src">${esc(m.packing||'')}</div></td>
      <td class="r num"><b class="${m.saldo<0?'neg':''}">${nf.format(m.saldo)}</b></td>
      <td style="white-space:normal">${m.targets.length?m.targets.map(r=>`<span class="chip mono">${esc(r.po)} · sisa ${nf.format(r.sisa)}</span>`).join(' '):'<span class="mini">belum ada PO resmi untuk item ini</span>'}</td>
-     ${ed?`<td class="r">${pend.has(m.item)?'<span class="pill warn">menunggu sinkron</span>':`<button type="button" class="btn sm ${m.targets.length&&m.saldo>0?'pri':''}" data-al="${esc(m.item)}" ${m.saldo>0?'':'disabled'}>Alokasi</button>`}</td>`:''}</tr>`).join('')
+     ${ed?`<td class="r">${pend.has(m.item)?'<span class="pill warn">menunggu sinkron</span>':`<span class="tba-act"><button type="button" class="btn sm ${m.targets.length&&m.saldo>0?'pri':''}" data-al="${esc(m.item)}" ${m.saldo>0?'':'disabled'}>Alokasi</button><button type="button" class="btn sm tba-del" data-hs="${esc(m.item)}" ${m.saldo>0?'':'disabled'} title="Hapus saldo tampungan ${esc(m.item)}">Hapus</button></span>`}</td>`:''}</tr>`).join('')
    ||`<tr><td colspan="5" class="empty">${q?'Tidak ada yang cocok.':'Tidak ada saldo tampungan.'}</td></tr>`)+'</tbody>';
   $('tbaTbl').querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>openAL(b.dataset.al));
-  const H=D.logs.filter(l=>l.shift==='Alokasi'&&l.qty>0);
+  $('tbaTbl').querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>tbaHapusSaldo(b.dataset.hs));
+  const H=D.logs.filter(l=>(l.shift==='Alokasi'&&l.qty>0)||l.shift==='Hapus saldo');
   $('tbaHist').innerHTML=`<thead><tr><th>Tanggal</th><th>Item</th><th>Ke PO</th><th class="r">Qty</th><th>Keterangan</th></tr></thead><tbody>`+
-   (H.map(l=>`<tr><td class="num">${fD(parseDT(l.tgl))}</td><td class="num">${esc(l.item)}</td><td class="num">${esc(l.po)}</td><td class="r num">${nf.format(l.qty)}</td><td>${esc(l.ket)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Belum ada alokasi.</td></tr>')+'</tbody>';
+   (H.map(l=>l.shift==='Hapus saldo'?`<tr class="tba-hs"><td class="num">${fD(parseDT(l.tgl))}</td><td class="num">${esc(l.item)}</td><td><span class="pill late">Saldo dihapus</span></td><td class="r num neg">${nf.format(l.qty)}</td><td>${esc(l.ket)}</td></tr>`:`<tr><td class="num">${fD(parseDT(l.tgl))}</td><td class="num">${esc(l.item)}</td><td class="num">${esc(l.po)}</td><td class="r num">${nf.format(l.qty)}</td><td>${esc(l.ket)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Belum ada alokasi.</td></tr>')+'</tbody>';
 }
+async function tbaHapusSaldo(item){ const m=tbaItems().find(x=>x.item===item); if(!m||!(m.saldo>0)) return;
+  if(PEND_AL.includes(item)){ toast('Item ini masih punya perubahan yang menunggu sinkron.',true); return; }
+  const ok=await ask('Hapus saldo tampungan '+item,`<p class="note" style="font-size:13.5px">${esc((m.program||'').replace(/^D53\s*/,''))} · saldo sekarang <b>${nf.format(m.saldo)} pack</b>. Penghapusan dicatat di Log_Output sebagai baris minus (shift <b>Hapus saldo</b>) di PO tampungan, jadi tetap bisa ditelusuri.</p>
+    <div class="fgrid" style="margin-top:10px"><div class="field"><label for="hsQ">Qty dihapus (pack)</label><input type="number" id="hsQ" min="1" max="${m.saldo}" step="1" value="${m.saldo}"><div class="mini">maks ${nf.format(m.saldo)} · isi sebagian bila hanya sebagian yang dihapus</div></div>
+    <div class="field"><label for="hsTgl">Tanggal</label><input type="date" id="hsTgl" value="${isoDate(Date.now())}"></div>
+    <div class="field" style="grid-column:1/-1"><label for="hsKet">Alasan <small>(wajib)</small></label><input id="hsKet" placeholder="mis. salah input output, barang reject, sudah dipakai PO lain"></div></div>`);
+  if(!ok) return; const q=Math.round(+$('hsQ').value||0), ket=($('hsKet').value||'').trim(), tgl=$('hsTgl').value||isoDate(Date.now());
+  if(!(q>0)||q>m.saldo){ toast(`Qty harus 1 – ${nf.format(m.saldo)} pack.`,true); return; } if(!ket){ toast('Isi alasan penghapusan saldo.',true); return; }
+  // potong dari baris tampungan yang punya output, terbesar dulu
+  let rest=q; const lines=m.tba.filter(r=>(r.output||0)>0).sort((a,b)=>b.output-a.output).map(r=>{ const x=Math.min(rest,r.output); rest-=x; return {po:r.po,qty:x}; }).filter(l=>l.qty>0);
+  if(await submit('tbasaldo',{item,lines,tgl,ket},`Hapus saldo TBA ${item}: ${q} pack`,`Saldo ${item} berkurang ${nf.format(q)} pack.`)&&!(ROLE==='owner'&&LIVE)){ PEND_AL.push(item); renderTBA(); } }
 let AL=null, PEND_AL=[];
 function openAL(item){
   const m=tbaItems().find(x=>x.item===item); if(!m) return;
@@ -2255,7 +2267,7 @@ function startQLog(){
     PEND_EDITS=rows.filter(r=>r.type==='editlog'&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload).row; }catch(e){ return null; } }).filter(Boolean); if(D) renderLogs();
     const names={}; if(USER){ try{ const ids=[...new Set(rows.map(r=>r.by).filter(Boolean))]; const ps=ids.length?await USER.profiles(ids):{}; ids.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'Editor'); }catch(e){} }
     const st={pending:'<span class="pill warn">Menunggu sinkron</span>',done:'<span class="pill ok">Masuk Sheet</span>',error:'<span class="pill late">Gagal</span>'};
-    const tp={poinfo:'Info PO',delline:'Hapus PO/item',ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbadel:'Hapus PO forecast',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
+    const tp={poinfo:'Info PO',delline:'Hapus PO/item',ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbadel:'Hapus PO forecast',tbasaldo:'Hapus saldo TBA',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
     $('qLog').innerHTML=`<thead><tr><th>Dikirim</th><th>Oleh</th><th>Jenis</th><th>Isi</th><th>Status</th>${ROLE==='owner'?'<th></th>':''}</tr></thead><tbody>`+
       (rows.map(r=>`<tr><td class="num" style="font-size:12px">${fDT(r.at)}</td><td>${esc(names[r.by]||'Editor')}</td><td>${tp[r.type]||esc(r.type)}</td><td style="white-space:normal;max-width:420px">${esc(r.summary||'')}${r.msg?`<div class="src" style="color:var(--late)">${esc(r.msg)}</div>`:''}</td><td>${st[r.status]||esc(r.status)}</td>${ROLE==='owner'?`<td>${r.status==='error'?`<button type="button" class="btn sm" data-retry="${esc(r.id)}">Ulangi</button>`:''}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="empty">Belum ada pengajuan.</td></tr>`)+'</tbody>';
     $('qLog').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{ try{ await DB.collection('queue').doc(b.dataset.retry).update({status:'pending',msg:''}); }catch(e){ toast('Gagal mengulang: '+e.message,true); } });
@@ -2363,6 +2375,13 @@ const APPLY={
     await write([{copyPaste:{source:gr('Log_Output',r0-1,7,r0-1,10),destination:gr('Log_Output',r0,7,r0+n-1,10),pasteType:'PASTE_FORMULA'}},upd('Log_Output',r0,1,rowsOut),
       logReq('Alokasi TBA',p.lines.length,`${p.item} ${tot} pack: `+p.lines.map(l=>l.po+'='+l.qty).join(', ')+(p.ket?' | '+p.ket:''),who)]);
   },
+  async tbasaldo(p,who){
+    const fresh=await readSheet(), err=m=>Object.assign(new Error(m),{code:'stale'}), tot=p.lines.reduce((a,l)=>a+l.qty,0);
+    const saldo=fresh.recap.filter(r=>r.item===p.item&&isTamp(r)).reduce((a,r)=>a+r.output,0); if(tot>saldo) throw err(`Saldo TBA ${p.item} sekarang ${saldo}, lebih kecil dari ${tot} yang mau dihapus.`);
+    p.lines.forEach(l=>{ const r=fresh.recap.find(x=>x.po===l.po&&x.item===p.item); if(!r) throw err(`${l.po} / ${p.item} tidak ada di Recap_Order.`); if((r.output||0)<l.qty) throw err(`Output ${l.po} / ${p.item} sekarang ${r.output||0}.`); });
+    const rowsOut=p.lines.map(l=>[{date:parseDT(p.tgl)},'Hapus saldo',l.po,p.item,-l.qty,'Hapus saldo TBA · '+p.ket]), r0=ROWS.logNext, n=rowsOut.length;
+    await write([{copyPaste:{source:gr('Log_Output',r0-1,7,r0-1,10),destination:gr('Log_Output',r0,7,r0+n-1,10),pasteType:'PASTE_FORMULA'}},upd('Log_Output',r0,1,rowsOut),
+      logReq('Hapus saldo TBA',n,`${p.item} ${tot} pack dihapus dari tampungan (${p.lines.map(l=>l.po+'='+l.qty).join(', ')}) | ${p.ket}`,who)]); },
   async tbaoff(p,who){
     const fresh=await readSheet(), po=p.po; if(!/^TBA[_\-]/i.test(po)) throw Object.assign(new Error('Hanya PO forecast TBA_ yang bisa dinonaktifkan.'),{code:'stale'});
     const rs=fresh.recap.filter(r=>r.po===po); if(!rs.length) throw Object.assign(new Error(po+' tidak ada di Recap_Order (mungkin sudah nonaktif).'),{code:'stale'});
