@@ -933,3 +933,4 @@ a.ps-a{color:var(--accent);font-weight:700;text-decoration:underline;text-underl
 @media (max-width:1200px){#qTbl col.c-time{width:146px}}
 .sl-vl{font:700 11px var(--f-mono,monospace);fill:var(--ink)}.sl-ql{font:500 9.5px var(--f-mono,monospace);fill:var(--ink-3)}
 .sl-vl,.sl-ql{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+#fcTbl td.fc-act{white-space:nowrap}#fcTbl td.fc-act>*{vertical-align:middle}#fcTbl .fc-del{margin-left:10px}
