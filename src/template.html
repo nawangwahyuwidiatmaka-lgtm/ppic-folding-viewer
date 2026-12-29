@@ -644,7 +644,7 @@ function renderKendala(){ if(!D||!SIM) return; const ed=canEditUI();
   KDK={blk:blkR,free:freeR,late:late.flatMap(x=>x.aff.map(r=>({x,r}))),noeta:noEta.concat(ncL).flatMap(x=>x.aff.map(r=>({x,r}))),unf:unf.flatMap(x=>x.rows.map(r=>({x,r})))};
   const bar=(v,t)=>`<i class="kd-mb"><b style="width:${t?Math.max(1,Math.round(v/t*100)):0}%"></b></i>`;
   const tile2=(k,l,v,sm,c)=>`<div class="${c||''} clk" role="button" tabindex="0" data-kk="${k}" title="Klik untuk melihat daftar"><span>${l}</span><b>${v}</b><small>${sm}</small></div>`;
-  $('kdKpi').innerHTML=tile2('blk','Item tertahan',`${blk.length}<em>/ ${A.length} item</em>`,unf.length?`<a class="kd-lk" data-kk="unf">${unf.length} item belum produksi tanpa keterangan ›</a>`:'semua item belum produksi sudah diberi keterangan','acc')
+  $('kdKpi').innerHTML=tile2('blk','Item tertahan',`${blk.length}<em>/ ${A.length} item</em>`,unf.length?`<a class="kd-lk" data-kk="unf">${unf.length} item belum produksi tanpa keterangan&nbsp;›</a>`:'semua item belum produksi sudah diberi keterangan','acc')
     +tile2('blk','PO terdampak',`${posB.size}<em>/ ${poAll.size} PO</em>`,`${poFree.size} PO punya qty yang bisa jalan`)
     +tile2('blk','Qty tertahan',nf.format(bS)+'<em>pack</em>',`${pct(bS,totS)} dari sisa ${nf.format(totS)} pack`+bar(bS,totS),'acc')
     +tile2('free','Qty bisa jalan',nf.format(fS)+'<em>pack</em>',`${pct(fS,totS)} sisa · ${itFree.size} item, material siap / tanpa kendala`+bar(fS,totS),'good')
@@ -937,7 +937,8 @@ function renderQueue(){
 
 /* ======================= PO TABLE ======================= */
 function renderPO(){
-  const pos=poSummary(SIM.rows,ST.params), bMap={}; if(BASE) poSummary(BASE.rows,ORIG.params).forEach(p=>bMap[p.po]=p);
+  // PO & Status hanya menampilkan PO yang punya SW (tampungan TBA tanpa SW dikelola di menu Forecast TBA)
+  const pos=poSummary(SIM.rows,ST.params).filter(p=>p.sw), bMap={}; if(BASE) poSummary(BASE.rows,ORIG.params).forEach(p=>bMap[p.po]=p);
   const f=$('poFilter').value, q=$('poSearch').value.trim().toLowerCase(), mo=$('poMonth').value, cu=$('poCust').value, stt=$('poStat').value;
   const mk=t=>{ if(!t) return ''; const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
   const fillSel=(id,vals,lab)=>{ const el=$(id), cur=el.value; el.innerHTML=`<option value="">${lab}</option>`+vals.map(v=>`<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); el.value=vals.some(v=>v[0]===cur)?cur:''; };
@@ -1062,7 +1063,7 @@ function renderRQ(){
   const st=s=>s==='Diterjemahkan'?'ok':s==='Perlu klarifikasi'?'warn':s==='Ditolak'?'late':'info';
   $('rqTbl').innerHTML=`<thead><tr><th>Waktu</th><th>Oleh</th><th>Permintaan</th><th>Status</th><th>Hasil / catatan</th></tr></thead><tbody>`+
    (P.map(p=>`<tr class="le-pend"><td class="num" style="font-size:12px">baru</td><td>${esc(p.by||'Anda')}</td><td style="white-space:normal">${esc(p.teks)}</td><td>${p.st?`<span class="pill ${p.st==='Diterjemahkan'?'ok':'warn'}">${esc(p.st)}</span><div class="mini">sudah dipakai di simulasi Anda; ditulis ke Sheet saat sinkron</div>`:'<span class="pill warn">menunggu sinkron</span>'}</td><td></td></tr>`).join('')+
-    L.map(r=>`<tr><td class="num" style="font-size:12px">${r.at?fDT(parseDT(r.at)):'–'}</td><td style="white-space:normal">${esc(r.by.replace(/^Dashboard Claude · /,''))}</td><td style="white-space:normal">${esc(r.teks)}</td><td><span class="pill ${st(r.status)}">${esc(r.status)}</span></td><td style="white-space:normal" class="mini">${esc(r.hasil)}</td></tr>`).join('')
+    L.map(r=>`<tr><td class="num" style="font-size:12px">${r.at?fDT(parseDT(r.at)):'–'}</td><td style="white-space:normal">${esc(r.by.replace(/^Dashboard Claude · /,''))}</td><td style="white-space:normal">${esc(r.teks)}</td><td><span class="pill ${st(r.status)}">${esc(r.status)}</span></td><td style="white-space:normal" class="mini"><div class="rq-n" title="${esc(r.hasil)}" tabindex="0">${esc(r.hasil)}</div></td></tr>`).join('')
     ||'<tr><td colspan="5" class="empty">Belum ada permintaan.</td></tr>')+'</tbody>';
 }
 /* Aturan dari kalimat: diterjemahkan langsung oleh Claude di dashboard (tanpa status "Menunggu")
@@ -1555,7 +1556,7 @@ function renderReady(){ if(!D||!SIM) return; const ed=canEditUI(), RD=ST.ready||
         <td>${ed?inp('mg',o.mg,inh):(o.mg?fDT(parseDT(o.mg)):'<span class="mini">–</span>')}</td><td>${ed?inp('pk',o.pk,inh):(o.pk?fDT(parseDT(o.pk)):'<span class="mini">–</span>')}${o.qty?`<div class="rm-scope rm-qp">stok ada: ${nf.format(o.qty)} pack jalan dulu</div>`:''}</td>
         <td>${plan(x)}</td>${btn(o.mg||o.pk||o.note)}</tr>`; }).join(''); }).join('');
   const NC=ed?9:7;
-  $('rmTbl').innerHTML=`<colgroup>${ed?'<col style="width:34px">':''}<col style="width:200px"><col style="width:104px"><col style="width:96px"><col><col style="width:${ed?168:110}px"><col style="width:${ed?168:110}px"><col style="width:124px">${ed?'<col style="width:100px">':''}</colgroup><thead><tr>${ed?'<th class="c-ck"><input type="checkbox" id="kdAll" aria-label="Pilih semua"></th>':''}<th>Item · PO</th><th class="r">Sisa · nilai</th><th>SW</th><th>Masalah / kendala</th><th>Material MG siap</th><th>Packaging siap<small> MC, header, dll</small></th><th>Rencana mulai</th>${ed?'<th></th>':''}</tr></thead><tbody>`+(body||`<tr><td colspan="${NC}" class="empty">Tidak ada item yang cocok.</td></tr>`)+'</tbody>';
+  $('rmTbl').innerHTML=`<colgroup>${ed?'<col style="width:42px">':''}<col style="width:clamp(170px,15%,240px)"><col style="width:96px"><col style="width:90px"><col><col style="width:${ed?'clamp(136px,11%,170px)':'110px'}"><col style="width:${ed?'clamp(136px,11%,170px)':'110px'}"><col style="width:132px">${ed?'<col style="width:112px">':''}</colgroup><thead><tr>${ed?'<th class="c-ck"><input type="checkbox" id="kdAll" aria-label="Pilih semua"></th>':''}<th>Item · PO</th><th class="r">Sisa · nilai</th><th>SW</th><th>Masalah / kendala</th><th>Material MG siap</th><th>Packaging siap<small> MC, header, dll</small></th><th>Rencana mulai</th>${ed?'<th></th>':''}</tr></thead><tbody>`+(body||`<tr><td colspan="${NC}" class="empty">Tidak ada item yang cocok.</td></tr>`)+'</tbody>';
   const save=async(tr,clear)=>{ const it=tr.dataset.it, po=tr.dataset.po||'', key=po?po+'|'+it:it, ex=(ST.ready||{})[key]||{}, gv=k=>{ if(clear) return ''; const e=tr.querySelector(`[data-k="${k}"]`); return e?e.value:(k==='note'?ex.note||'':dtIn(ex[k])); };
     const p={item:it,po,mg:gv('mg')?gv('mg')+':00':'',pk:gv('pk')?gv('pk')+':00':'',note:gv('note'),qty:clear?'':(ex.qty||'')};
     ST.ready=ST.ready||{}; ST.ready[key]=Object.assign({},ST.ready[key]||{},{item:it,po,mg:p.mg,pk:p.pk,note:p.note,qty:+p.qty||0}); ORIG.ready=ORIG.ready||{}; ORIG.ready[key]=clone(ST.ready[key]);
@@ -2242,7 +2243,7 @@ function startSync(){
   if(SYNC) return; beat();
   SYNC=setInterval(()=>{ beat(); processQueue(); if(Date.now()-LAST_REFRESH>=REFRESH_MS) softRefresh(); },BEAT_MS);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ beat(); processQueue(); if(Date.now()-LAST_REFRESH>=60000) softRefresh(); } });
-  setBanner('info','Tab sinkron','Biarkan tab ini terbuka agar pengajuan tim langsung ditulis ke Google Sheet. Data Sheet juga diperbarui otomatis tiap 10 menit (dilewati selama Anda sedang mengubah simulasi atau mengisi input).');
+  setBanner('info','Tab sinkron aktif','Biarkan tab ini terbuka: pengajuan tim langsung ditulis ke Google Sheet dan data diperbarui otomatis tiap 10 menit.');
 }
 function syncOnline(){ return BEAT_AT!=null&&Date.now()-BEAT_AT<3*60000; }
 function watchBeat(){
