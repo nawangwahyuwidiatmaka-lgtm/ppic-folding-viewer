@@ -1352,3 +1352,45 @@ main .tw table tr>td:last-child,main .tw table tr>th:last-child{padding-right:16
 @media (max-width:1440px){#poTbl th:last-child{min-width:190px!important}#poTbl td.r,#poTbl th.r{padding-left:5px!important;padding-right:5px!important}}
 @media (max-width:1300px){#poTbl th:last-child{min-width:120px!important}}
 @media (max-width:1440px){#poTbl .pbar{width:40px!important;max-width:40px}#poTbl td.ord{padding-right:4px!important}}
+
+/* ===== Baca foto laporan ===== */
+.ph-box{margin:0 20px 16px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface));padding:14px 16px}
+.ph-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ph-ic{width:38px;height:38px;border-radius:11px;background:var(--accent);display:grid;place-items:center;flex:none}
+.ph-ic svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.ph-t{flex:1 1 320px;min-width:0}.ph-t b{font-size:14.5px}.ph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+.ph-act{display:flex;gap:8px;align-items:center}.ph-act label.btn{cursor:pointer}
+.ph-th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ph-th:empty{display:none}
+.ph-th img{height:84px;border-radius:8px;border:1px solid var(--line);object-fit:cover}
+.ph-wait,.ph-err{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--surface);font-size:13px;display:flex;align-items:center;gap:10px}
+.ph-err{color:var(--late);background:var(--late-soft)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:phs .8s linear infinite;flex:none}
+@keyframes phs{to{transform:rotate(360deg)}}
+.ph-rv{margin-top:12px;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:12px}
+.ph-rh{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+.ph-rh .field{display:grid;gap:3px}
+.ph-secs{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.ph-sec{display:grid;gap:1px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);font-size:12.5px;min-width:180px}
+.ph-sec.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok-soft) 45%,var(--surface))}
+.ph-sec.bad{border-color:color-mix(in srgb,var(--late) 45%,var(--line));background:color-mix(in srgb,var(--late-soft) 45%,var(--surface))}
+.ph-sec small{font-size:11.5px;color:var(--ink-3)}
+#phTbl{table-layout:auto!important}
+#phTbl td{padding:5px 6px!important;vertical-align:middle}
+#phTbl input,#phTbl select{font-size:12.5px;padding:4px 6px;min-width:0}
+#phTbl input[type=number]{width:74px;text-align:right}#phTbl .ph-pk{width:86px;font-weight:700}
+#phTbl input[data-f=ket]{width:150px}#phTbl .ph-key{max-width:230px}
+#phTbl tr.off td{opacity:.45}
+#phTbl tr.ph-bad>td:first-child{box-shadow:inset 4px 0 0 var(--late)}#phTbl tr.ph-warn>td:first-child{box-shadow:inset 4px 0 0 var(--warn)}
+#phTbl td.ph-ck{white-space:normal;min-width:150px}#phTbl td.ph-ck .pill{margin:1px 3px 1px 0;white-space:nowrap}
+.ph-ft{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.ph-ft>div{display:flex;gap:8px}
+/* ===== Impor Progress per PO ===== */
+.dm-imp{margin:0 20px 16px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--accent-soft) 30%,var(--surface));padding:14px 16px;display:grid;gap:12px}
+.dm-ih{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-end}.dm-ih b{font-size:14.5px}.dm-ih p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+.dm-if .field{display:grid;gap:3px}
+.dm-is{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dm-is>div{background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;display:grid;gap:1px}
+.dm-is span{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.dm-is b{font-family:var(--f-display);font-size:22px}.dm-is .ok b{color:var(--ok)}.dm-is .bad b{color:var(--late)}.dm-is small{font-size:11.5px;color:var(--ink-3)}
+.dm-ia{display:flex;justify-content:flex-end;gap:8px}
+td.pos{color:var(--ok)}
+@media (max-width:1100px){.dm-is{grid-template-columns:1fr 1fr}}

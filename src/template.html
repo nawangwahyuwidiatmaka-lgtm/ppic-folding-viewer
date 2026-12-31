@@ -175,12 +175,15 @@ html,body{margin:0;padding:0}
       <section class="card" id="dummy" data-sec="dummy">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div><h2>Dummy &amp; rework</h2><p>Barang yang sudah dilipat tetapi belum FG asli (packaging dummy atau dikemas MC). Dummy = output folding − FG asli di ERP (terkirim + stok WH FG) − packing yang dicatat sesudah tanggal data ERP.</p></div></div>
-          <div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"><button type="button" class="btn sm pri" id="dmAdd" hidden>+ Catat packing</button></div>
+          <div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"><button type="button" class="btn sm" id="dmImp" hidden>Impor Progress per PO</button><input type="file" id="dmFile" accept=".xlsb,.xlsx,.xls" hidden><button type="button" class="btn sm pri" id="dmAdd" hidden>+ Catat packing</button></div>
         </div>
+        <div class="dm-imp" id="dmImpBox" hidden></div>
         <div class="dm-kpi" id="dmKpi"></div>
         <div class="tw" style="max-height:600px"><table id="dmTbl"></table></div>
         <div class="dm-sub" id="dmChkH"><h3>Perlu dicek: FG di ERP lebih besar dari output folding</h3><p>Biasanya output belum diinput, salah PO saat input, atau FG dicatat ke PO lain di ERP.</p></div>
         <div class="tw" id="dmChkW"><table id="dmChk"></table></div>
+        <div class="dm-sub"><h3>Log mutasi Dummy ↔ FG asli</h3><p>Dari tab FG_Mutasi, ditulis setiap kali file Progress per PO diimpor. Mutasi + = dummy menjadi FG asli; − = FG kembali menjadi dummy.</p></div>
+        <div class="tw" style="max-height:320px"><table id="dmMut"></table></div>
         <div class="dm-sub"><h3>Riwayat packing dummy → FG asli</h3><p>Dari tab Log_Packing (bagian "*Packing" di laporan produksi). Packing sesudah tanggal data ERP langsung mengurangi saldo dummy.</p></div>
         <div class="tw" style="max-height:320px"><table id="dmLog"></table></div>
       </section>
@@ -200,6 +203,12 @@ html,body{margin:0;padding:0}
       <section class="card" id="input" data-sec="input">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><div><h2>Input output produksi</h2><p>Ketik item, lalu isi qty Shift 1 dan Shift 2 untuk tiap PO outstanding item itu. Qty negatif untuk koreksi. Tersimpan ke Log_Output dan tercatat di Riwayat_Input.</p></div></div>
+        </div>
+        <div class="ph-box" id="phBox" hidden>
+          <div class="ph-h"><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg></span><div class="ph-t"><b>Baca dari foto laporan produksi</b><p>Foto halaman buku laporan (boleh beberapa foto). Claude membaca isinya dan mencocokkan dengan sisa order; Anda tinjau, perbaiki bila perlu, lalu simpan.</p></div>
+            <div class="ph-act"><label class="btn sec sm" for="phFile">Pilih / ambil foto</label><input type="file" id="phFile" accept="image/*" multiple hidden><button type="button" class="btn pri sm" id="phRead" disabled>Baca foto</button></div></div>
+          <div class="ph-th" id="phThumbs"></div>
+          <div id="phOut"></div>
         </div>
         <div class="oi-bar">
           <div class="field"><label for="oiTgl">Tanggal produksi</label><input type="date" id="oiTgl"></div>
@@ -438,7 +447,7 @@ function simulate(st){
 /* ======================= LAPISAN DATA: Google Sheets lewat konektor ======================= */
 let MCP=null, DB=null, USER=null, LIVE=false, CAN_EDIT=false, MODE='none', PUB_AT=null, IDS={}, ROWS={}, LAST_PUB='';
 const RANGES={P:'Parameter!A5:S63',A:'Aturan_Jadwal!A5:P34',J:'Jadwal_Produksi!A5:AH400',R:'Recap_Order!A5:Z1500',
-  M:'Master_Item!A5:R200',L:'Log_Output!A5:I4000',S:'Ringkasan_PO!A14:M300',H:'Riwayat_Input!A1:A1',V:'Viewer_Feed!A1:A1',KD:'Kendala_Item!A5:I400',Q:'Permintaan_Aturan!A5:F300',OF:'PO_Nonaktif!A5:K500',RM:'Siap_Material!A5:H600',PI:'PO_Info!A5:H600',FG:'FG_ERP!A3:E800',PK:'Log_Packing!A5:H1000'};
+  M:'Master_Item!A5:R200',L:'Log_Output!A5:I4000',S:'Ringkasan_PO!A14:M300',H:'Riwayat_Input!A1:A1',V:'Viewer_Feed!A1:A1',KD:'Kendala_Item!A5:I400',Q:'Permintaan_Aturan!A5:F300',OF:'PO_Nonaktif!A5:K500',RM:'Siap_Material!A5:H600',PI:'PO_Info!A5:H600',FG:'FG_ERP!A3:E800',PK:'Log_Packing!A5:H1000',MT:'FG_Mutasi!A5:L3000'};
 const EPOCH=Date.UTC(1899,11,30);
 function serialToLocal(n){ const d=new Date(EPOCH+Math.round(n*DAY)); return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()).getTime(); }
 function localToSerial(t){ const d=new Date(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes())-EPOCH)/DAY; }
@@ -484,14 +493,15 @@ function parseGrid(g){
   // FG asli dari ERP (FG_ERP) + packing dummy -> FG (Log_Packing)
   const FGr=g['FG_ERP']||[], fgDate=typeof (FGr[0]||[])[1]==='number'?D_(FGr[0][1]):'', fgErp={}; FGr.slice(2).forEach(r=>{ const po=S_(typeof r[0]==='number'?Math.round(r[0]):r[0]), it=S_(r[1]); if(!po||!it) return; fgErp[po+'|'+it]={order:N_(r[2])||0,kirim:N_(r[3])||0,stok:N_(r[4])||0}; });
   const packs=[]; let pkLast=4; (g['Log_Packing']||[]).forEach((r,i)=>{ const po=S_(typeof r[2]==='number'?Math.round(r[2]):r[2]), it=S_(r[3]); if(!po&&!it&&r[0]==null) return; pkLast=5+i; if(!po||!it||typeof r[4]!=='number') return; packs.push({row:5+i,tgl:D_(r[0])||'',shift:S_(r[1]),po,item:it,qty:r[4],ket:S_(r[5]),at:typeof r[6]==='number'?DT_(r[6]):'',by:S_(r[7])}); });
+  const muts=[]; let mtLast=4; (g['FG_Mutasi']||[]).forEach((r,i)=>{ if(r[0]==null&&!S_(r[2])) return; mtLast=5+i; if(!S_(r[2])) return; muts.push({row:5+i,at:typeof r[0]==='number'?DT_(r[0]):'',sd:typeof r[1]==='number'?D_(r[1]):'',po:S_(typeof r[2]==='number'?Math.round(r[2]):r[2]),item:S_(r[3]),fgOld:N_(r[4])||0,fgNew:N_(r[5])||0,dOld:N_(r[6])||0,dNew:N_(r[7])||0,mut:N_(r[8])||0,arah:S_(r[9]),pk:N_(r[10])||0,by:S_(r[11])}); });
   const logs=[], daily={}; const L=(g['Log_Output']||[]); let lastLog=-1;
   const logRows={}; L.forEach((r,i)=>{ const po=S_(r[2]), it=S_(r[3]); if(po&&it&&typeof r[4]==='number') (logRows[po+'|'+it]=logRows[po+'|'+it]||[]).push(5+i); });
   const logPo={}; L.forEach((r,i)=>{ const lp=S_(r[2]); if(lp) (logPo[lp]=logPo[lp]||[]).push(5+i); if(typeof r[0]==='number'){ lastLog=i; const d=D_(r[0]); daily[d]=(daily[d]||0)+(N_(r[4])||0); } });
   L.slice(0,lastLog+1).map((r,i)=>[r,i]).filter(([r])=>typeof r[0]==='number').slice(-300).reverse().forEach(([r,i])=>logs.push({row:5+i,tgl:D_(r[0]),shift:S_(r[1]),po:S_(r[2]),item:S_(r[3]),qty:N_(r[4]),ket:S_(r[5]),nilai:N_(r[8])}));
   const poList=[], poRow={}; let totalRow=null; (g['Ringkasan_PO']||[]).some((r,i)=>{ if(S_(r[0])==='TOTAL'){ totalRow=14+i; return true; } if(S_(r[1])){ poList.push(S_(r[1])); poRow[S_(r[1])]=14+i; } return false; });
-  ROWS={pkNext:pkLast+1,kdNext:kdLast+1,jadwalLast:4+jadwal.length,recapLast:4+recap.length,masterLast:4+master.length,logNext:5+lastLog+1,totalRow,logPo};
+  ROWS={mtNext:mtLast+1,pkNext:pkLast+1,kdNext:kdLast+1,jadwalLast:4+jadwal.length,recapLast:4+recap.length,masterLast:4+master.length,logNext:5+lastLog+1,totalRow,logPo};
   const ruleReqs=[]; (g['Permintaan_Aturan']||[]).forEach((r,i)=>{ if(S_(r[2])) ruleReqs.push({row:5+i,at:DT_(r[0]),by:S_(r[1]),teks:S_(r[2]),status:S_(r[3])||'Menunggu',hasil:S_(r[4]),id:S_(r[5])}); });
-  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,offPO,ready,rmLast,poInfo,piLast,logRows,logs,daily,poList,poRow,ruleReqs,fgErp,fgDate,packs,now:isoDT(Date.now())};
+  return {params,pola,holidays,rules,jadwal,recap,master,packings,std,kendala,offPO,ready,rmLast,poInfo,piLast,logRows,logs,daily,poList,poRow,ruleReqs,fgErp,fgDate,packs,muts,now:isoDT(Date.now())};
 }
 
 /* ---- penulisan: satu update_spreadsheet per aksi (atomik) ---- */
@@ -556,7 +566,7 @@ function setBanner(kind,title,text,btn){ $('banner').innerHTML=title?`<div class
 const isTamp=r=>r.status==='TAMPUNGAN';
 const tampPOs=()=>[...new Set(D.recap.filter(isTamp).map(r=>r.po))];
 /* FG asli vs Dummy per PO-item. Dummy = output folding − (terkirim + stok WH FG di ERP) − packing sesudah tanggal data ERP */
-function fgInfo(r){ const out=Math.max(0,r.output||0), e=(D.fgErp||{})[r.po+'|'+r.item], pk=(D.packs||[]).filter(p=>p.po===r.po&&p.item===r.item&&(!D.fgDate||p.tgl>D.fgDate)).reduce((a,p)=>a+p.qty,0);
+function fgInfo(r,ERP,DT){ ERP=ERP||D.fgErp||{}; DT=DT===undefined?D.fgDate:DT; const out=Math.max(0,r.output||0), e=ERP[r.po+'|'+r.item], pk=(D.packs||[]).filter(p=>p.po===r.po&&p.item===r.item&&(!DT||p.tgl>DT)).reduce((a,p)=>a+p.qty,0);
   if(!e) return {known:false,out,fg:null,dummy:0,pk,over:0};
   const fg=e.kirim+e.stok+pk; return {known:true,out,fg:Math.min(fg,out),fgRaw:fg,erp:e,dummy:Math.max(0,out-fg),over:Math.max(0,fg-out),pk}; }
 function dummyRows(){ if(!D||!D.fgErp) return []; return D.recap.filter(r=>!isTamp(r)).map(r=>Object.assign({r},fgInfo(r))); }
@@ -1721,8 +1731,50 @@ function tbaItems(){ const map={};
   D.recap.filter(isTamp).forEach(r=>{ const m=map[r.item]=map[r.item]||{item:r.item,program:r.program,packing:r.packing,saldo:0,harga:r.harga||0,tba:[]}; m.saldo+=r.output; m.tba.push(r); });
   return Object.values(map).map(m=>{ m.targets=D.recap.filter(r=>r.item===m.item&&!isTamp(r)&&r.sisa>0); m.tSisa=m.targets.reduce((a,r)=>a+r.sisa,0); return m; });
 }
+function renderMut(){ const M=(D.muts||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))||b.row-a.row).slice(0,200);
+  $('dmMut').innerHTML=`<thead><tr><th>Impor</th><th>Data s.d.</th><th>PO · Item</th><th class="r">FG asli</th><th class="r">Dummy</th><th class="r">Mutasi</th><th>Arah</th><th class="r">Packing tercatat</th><th>Oleh</th></tr></thead><tbody>`+(M.length?M.map(m=>`<tr><td class="num mini">${m.at?fDT(parseDT(m.at)):''}</td><td class="num">${m.sd?fD(parseDT(m.sd)):'–'}</td><td><b class="num">${esc(m.item)}</b> <span class="q-po">${esc(m.po)}</span></td><td class="r num">${nf.format(m.fgOld)} → <b>${nf.format(m.fgNew)}</b></td><td class="r num">${nf.format(m.dOld)} → <b>${nf.format(m.dNew)}</b></td><td class="r num ${m.mut>0?'pos':'neg'}"><b>${m.mut>0?'+':''}${nf.format(m.mut)}</b></td><td><span class="pill ${m.mut>0?'ok':'late'}">${esc(m.arah)}</span></td><td class="r num">${m.pk?nf.format(m.pk):'–'}</td><td class="mini">${esc(m.by)}</td></tr>`).join(''):'<tr><td colspan="9" class="mini" style="padding:14px">Belum ada impor. Mutasi tercatat mulai impor Progress per PO berikutnya.</td></tr>')+'</tbody>'; }
+/* ---------- Impor Progress per PO (ERP) ---------- */
+let XLSXLIB=null, FGIMP=null;
+function loadXLSX(){ if(window.XLSX) return Promise.resolve(window.XLSX); if(XLSXLIB) return XLSXLIB;
+  XLSXLIB=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload=()=>res(window.XLSX); sc.onerror=()=>{ XLSXLIB=null; rej(new Error('Pembaca file Excel tidak bisa dimuat.')); }; document.head.appendChild(sc); }); return XLSXLIB; }
+function erpItem(code){ const m=/^M(\d{3})(\d{2})-(\w+)$/.exec(String(code||'').trim()); return m?`${m[1]}-${m[2]}-${m[3]}`:String(code||'').trim(); }
+function parseProgress(wb){
+  const nm=wb.SheetNames.find(n=>/salesorderlist/i.test(n.replace(/\s/g,'')))||wb.SheetNames.find(n=>{ const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false}).slice(0,15); return a.some(r=>r.some(c=>/customer order no/i.test(String(c)))); });
+  if(!nm) throw new Error('Sheet SalesOrderList (kolom "Customer Order No") tidak ditemukan di file.');
+  const A=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,blankrows:false,defval:null}), hi=A.findIndex(r=>r.some(c=>/customer order no/i.test(String(c))));
+  const H=A[hi].map(c=>String(c||'').trim().toLowerCase()), ix=k=>H.findIndex(h=>h===k), cBP=ix('bp name'), cIt=ix('item code original'), cPO=ix('customer order no'), cO=ix('order-qty'), cD=ix('deliveryqty'), cS=H.findIndex(h=>/stockonhand/.test(h));
+  if([cIt,cPO,cO,cD,cS].some(x=>x<0)) throw new Error('Kolom Item Code Original / Customer Order No / Order-Qty / DeliveryQty / StockOnhand tidak lengkap.');
+  const keyCols=[cBP,cIt,cPO].filter(x=>x>=0).sort((a,b)=>a-b), last={}, out={};
+  A.slice(hi+1).forEach(r=>{ keyCols.forEach((c,k)=>{ if(r[c]==null||r[c]===''){ r[c]=last[c]; } else { last[c]=r[c]; keyCols.slice(k+1).forEach(c2=>{ if(r[c2]==null||r[c2]==='') last[c2]=undefined; }); } });
+    const po=String(r[cPO]==null?'':typeof r[cPO]==='number'?Math.round(r[cPO]):r[cPO]).trim(), it=erpItem(r[cIt]); if(!/^\d{8,}$/.test(po)||!it) return; if(cBP>=0&&r[cBP]&&!/target/i.test(String(r[cBP]))) return;
+    const k=po+'|'+it, o=out[k]=out[k]||{po,item:it,order:0,kirim:0,stok:0}; o.order+=+r[cO]||0; o.kirim+=+r[cD]||0; o.stok+=+r[cS]||0; });
+  return {sheet:nm,map:out}; }
+async function fgImportFile(f){
+  if(!f) return; busy(true,'Membaca file Progress per PO…');
+  try{ const X=await loadXLSX(), wb=X.read(await f.arrayBuffer(),{type:'array'}), {map}=parseProgress(wb); busy(false);
+    const keys=new Set(D.recap.filter(r=>!isTamp(r)).map(r=>r.po+'|'+r.item)), inR=Object.values(map).filter(o=>keys.has(o.po+'|'+o.item)), outR=Object.values(map).length-inR.length;
+    if(!inR.length){ toast('Tidak ada PO-item di file yang cocok dengan Recap_Order.',true); return; }
+    const d=new Date(Date.now()-DAY); FGIMP={file:f.name,map:{},n:inR.length,skip:outR,date:isoDate(d.getTime())}; inR.forEach(o=>FGIMP.map[o.po+'|'+o.item]={order:o.order,kirim:o.kirim,stok:o.stok}); FGIMP.keep=0; Object.entries(D.fgErp||{}).forEach(([k,o])=>{ if(!FGIMP.map[k]&&keys.has(k)){ FGIMP.map[k]=Object.assign({},o); FGIMP.keep++; } }); renderFgImp(); $('dmImpBox').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){ busy(false); toast((e&&e.message)||String(e),true); } }
+function fgImpCalc(){ const I=FGIMP, rows=[], mut=[]; D.recap.filter(r=>!isTamp(r)).forEach(r=>{ const k=r.po+'|'+r.item, o=(D.fgErp||{})[k], n=I.map[k]; if(!o&&!n) return;
+    const a=fgInfo(r), b=n?fgInfo(r,I.map,I.date):{known:false,dummy:0,fg:null}, fo=o?o.kirim+o.stok:0, fn=n?n.kirim+n.stok:0, pkP=(D.packs||[]).filter(p=>p.po===r.po&&p.item===r.item&&(!D.fgDate||p.tgl>D.fgDate)&&p.tgl<=I.date).reduce((s,p)=>s+p.qty,0);
+    const dO=a.known?a.dummy:0, dN=b.known?b.dummy:0, m=dO-dN; rows.push({r,fo,fn,dO,dN,m,pkP}); if(m) mut.push([r.po,r.item,fo,fn,dO,dN,m,m>0?'Dummy → FG':'FG → Dummy',pkP]); });
+  return {rows,mut,up:mut.filter(x=>x[6]>0).reduce((s,x)=>s+x[6],0),down:-mut.filter(x=>x[6]<0).reduce((s,x)=>s+x[6],0)}; }
+function renderFgImp(){ const B=$('dmImpBox'); if(!FGIMP){ B.hidden=true; B.innerHTML=''; return; } const C=fgImpCalc(), ch=C.rows.filter(x=>x.m||x.fo!==x.fn).sort((a,b)=>Math.abs(b.m)-Math.abs(a.m)||Math.abs(b.fn-b.fo)-Math.abs(a.fn-a.fo));
+  B.hidden=false; B.innerHTML=`<div class="dm-ih"><div><b>Pratinjau impor: ${esc(FGIMP.file)}</b><p>${nf.format(FGIMP.n)} PO-item cocok dengan Recap_Order${FGIMP.skip?` · ${nf.format(FGIMP.skip)} PO-item ERP lain diabaikan`:''}${FGIMP.keep?` · ${nf.format(FGIMP.keep)} PO-item tidak ada di file, data lama dipertahankan`:''}. Belum disimpan: periksa mutasinya dulu.</p></div>
+    <div class="dm-if"><label class="field"><span class="mini">Data ERP s.d. tanggal</span><input type="date" id="fiDate" value="${FGIMP.date}"></label></div></div>
+    <div class="dm-is"><div class="ok"><span>Dummy → FG asli</span><b>+${nf.format(C.up)}</b><small>${C.mut.filter(x=>x[6]>0).length} PO-item</small></div><div class="bad"><span>FG → Dummy</span><b>${C.down?'−'+nf.format(C.down):'0'}</b><small>${C.mut.filter(x=>x[6]<0).length} PO-item (koreksi / retur ERP)</small></div><div><span>Dummy sesudah impor</span><b>${nf.format(C.rows.reduce((s,x)=>s+x.dN,0))}</b><small>sebelum ${nf.format(C.rows.reduce((s,x)=>s+x.dO,0))} pack</small></div><div><span>FG berubah tanpa mutasi dummy</span><b>${nf.format(ch.filter(x=>!x.m).length)}</b><small>mis. kiriman dari stok, atau PO belum dilipat</small></div></div>
+    <div class="tw" style="max-height:360px;margin:0"><table id="fiTbl"><thead><tr><th>PO · Item</th><th class="r">FG asli lama</th><th class="r">FG asli baru</th><th class="r">Dummy sebelum</th><th class="r">Dummy sesudah</th><th class="r">Mutasi</th><th>Arah</th><th class="r" title="Packing yang dicatat di Log_Packing antara data ERP lama dan baru">Packing tercatat</th></tr></thead><tbody>${ch.length?ch.map(x=>`<tr><td><b class="num">${esc(x.r.item)}</b> <span class="q-po">${esc(x.r.po)}</span></td><td class="r num">${nf.format(x.fo)}</td><td class="r num"><b>${nf.format(x.fn)}</b></td><td class="r num">${nf.format(x.dO)}</td><td class="r num"><b>${nf.format(x.dN)}</b></td><td class="r num ${x.m>0?'pos':x.m<0?'neg':''}">${x.m?(x.m>0?'+':'')+nf.format(x.m):'–'}</td><td>${x.m?`<span class="pill ${x.m>0?'ok':'late'}">${x.m>0?'Dummy → FG':'FG → Dummy'}</span>`:'<span class="mini">FG berubah</span>'}</td><td class="r num">${x.pkP?nf.format(x.pkP)+(x.m>0&&x.m!==x.pkP?` <span class="mini" title="Selisih mutasi ERP vs packing tercatat">(${x.m-x.pkP>0?'+':''}${nf.format(x.m-x.pkP)})</span>`:''):'–'}</td></tr>`).join(''):'<tr><td colspan="8" class="mini" style="padding:14px">Tidak ada perubahan FG dibanding data ERP sebelumnya.</td></tr>'}</tbody></table></div>
+    <div class="dm-ia"><button type="button" class="btn sec sm" id="fiNo">Batal</button><button type="button" class="btn pri" id="fiYes">Simpan impor (${nf.format(FGIMP.n)} PO-item · ${C.mut.length} mutasi)</button></div>`;
+  $('fiDate').onchange=e=>{ FGIMP.date=e.target.value||FGIMP.date; renderFgImp(); }; $('fiNo').onclick=()=>{ FGIMP=null; renderFgImp(); }; $('fiYes').onclick=saveFgImp; }
+async function saveFgImp(){ if(!FGIMP) return; const C=fgImpCalc(), I=FGIMP;
+  if(D.fgDate&&I.date<D.fgDate&&!await ask('Tanggal data lebih lama?',`<p class="note">Data ERP saat ini s.d. <b>${fD(parseDT(D.fgDate))}</b>, file ini Anda tandai s.d. <b>${fD(parseDT(I.date))}</b>. Tetap ganti?</p>`)) return;
+  if(!await ask('Simpan impor Progress per PO?',`<p class="note" style="font-size:13.5px">Tab <b>FG_ERP</b> diganti dengan ${nf.format(I.n)} PO-item (data s.d. ${fD(parseDT(I.date))}). <b>${C.mut.length} mutasi</b> dicatat di tab FG_Mutasi: Dummy → FG <b>+${nf.format(C.up)}</b> pack, FG → Dummy <b>${nf.format(C.down)}</b> pack.</p>`)) return;
+  const rows=Object.entries(I.map).map(([k,o])=>{ const [po,item]=k.split('|'); return [po,item,o.order,o.kirim,o.stok]; });
+  if(await submit('fgimport',{file:I.file,date:I.date,rows,mut:C.mut,up:C.up,down:C.down},`Impor Progress per PO ${I.file}: ${I.n} PO-item, ${C.mut.length} mutasi`,'Impor tersimpan.')){ FGIMP=null; renderFgImp(); } }
+(function(){ $('dmImp').onclick=()=>$('dmFile').click(); $('dmFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; fgImportFile(f); }; })();
 function renderDummy(){
-  if(!$('dmTbl')) return; const ed=CAN_EDIT||ROLE==='owner'; $('dmAdd').hidden=!ed;
+  if(!$('dmTbl')) return; const ed=CAN_EDIT||ROLE==='owner'; $('dmAdd').hidden=!ed; $('dmImp').hidden=!ed; renderMut();
   if(!D.fgErp||!Object.keys(D.fgErp).length){ $('dmKpi').innerHTML='<div style="grid-column:1/-1"><span>Belum ada data FG</span><b>–</b><small>Isi tab FG_ERP dari file Progress per PO untuk melihat dummy.</small></div>'; $('dmTbl').innerHTML=''; $('dmChk').innerHTML=''; $('dmLog').innerHTML=''; return; }
   const all=dummyRows(), now=Date.now(), RD=(typeof ST!=='undefined'&&ST&&ST.ready)||D.ready||{};
   const pkSt=x=>{ const rd=readyFor(RD,x.r.po,x.r.item), pk=rd&&rd.pk?parseDT(rd.pk):null, h=kdHit((D.kendala||{})[x.r.item],x.r.po,x.r.item);
@@ -2081,7 +2133,84 @@ function oiCommit(){
   OUT.push(...add); $('oiTgl').value=tgl; $('oiDlg').hidden=true; OI=null; $('oiQ').value=''; renderOut();
   if(add.length) toast(add.length+' baris masuk daftar. Ketik item berikutnya.'); $('oiQ').focus();
 }
-function renderOut(){
+/* ---------- Baca foto laporan produksi (Claude) ---------- */
+let PH={files:[],rows:[],sec:[],tgl:'',busy:false};
+let PH_IMG=null; async function phInit(){ if(PH_IMG===null&&SAMPLE){ try{ PH_IMG=!!(await SAMPLE.limits()).images; }catch(e){ PH_IMG=false; } } $('phBox').hidden=!(SAMPLE&&PH_IMG&&canEditUI()); }
+async function phShrink(f){ try{ const bm=await createImageBitmap(f), k=Math.min(1,2200/Math.max(bm.width,bm.height)), c=document.createElement('canvas'); c.width=Math.round(bm.width*k); c.height=Math.round(bm.height*k); c.getContext('2d').drawImage(bm,0,0,c.width,c.height); return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',0.86)); }catch(e){ return f; } }
+const phRecap=()=>D.recap.filter(r=>!isTamp(r));
+const phCand=it4=>{ const a=phRecap().filter(r=>it4&&r.item.endsWith(it4)); return a.length?a:phRecap().filter(r=>r.sisa>0); };
+function phResolve(po,it4,item){ po=String(po||'').replace(/\D/g,''); it4=String(it4||item||'').replace(/\D/g,'').slice(-4); const R_=phRecap();
+  let m=R_.filter(r=>r.po===po&&r.item.endsWith(it4)); if(m.length===1) return {key:m[0].po+'|'+m[0].item,note:''};
+  if(item){ m=R_.filter(r=>r.po===po&&r.item===item); if(m.length===1) return {key:po+'|'+item,note:''}; }
+  m=R_.filter(r=>r.item.endsWith(it4)&&(r.sisa>0||fgInfo(r).dummy>0)); if(m.length===1) return {key:m[0].po+'|'+m[0].item,note:`PO terbaca ${po||'?'}, dipilih ${m[0].po}`};
+  const near=R_.filter(r=>r.item.endsWith(it4)&&po&&r.po.slice(-5)===po.slice(-5)); if(near.length===1) return {key:near[0].po+'|'+near[0].item,note:`PO terbaca ${po}, dipilih ${near[0].po}`};
+  return {key:'',note:`PO ${po||'?'} / ${it4||'?'} tidak ditemukan`}; }
+async function phRead(){
+  if(!PH.files.length||PH.busy) return; PH.busy=true; $('phRead').disabled=true; $('phOut').innerHTML='<div class="ph-wait"><span class="spin"></span> Claude sedang membaca foto… (biasanya 20–60 detik)</div>';
+  try{ const imgs=await Promise.all(PH.files.map(phShrink));
+    const list=phRecap().filter(r=>r.sisa>0||fgInfo(r).dummy>0).map(r=>`${r.po}|${r.item}|${r.cp||''}|${r.sisa}|${r.cp?Math.round(r.sisa/r.cp):''}`).join('\n');
+    const prompt=`Anda membaca foto laporan produksi FOLDING (tulisan tangan, bahasa Indonesia) dari pabrik IGP Sleman.
+Format tiap baris: "PO / 4 digit akhir kode item : <MC> mc x <isi> pack : <total> pack (−<sisa MC>) <catatan>".
+- Angka kecil di atas kode item = sisa MC SEBELUM shift itu.
+- "(−159 mc)" = sisa MC SESUDAH shift. Simbol ϕ atau Ø = PO-item selesai (sisa 0).
+- Judul bagian: "Shift 1", "Shift 2", "Shift 3" = output folding. Bagian "*Packing" = packing barang dummy menjadi FG asli (BUKAN output folding).
+- Di bawah tiap bagian ada baris total (… mc, … pack).
+- Catatan seperti "Header habis", "−Header", "material habis" ikut disalin.
+Daftar PO-item aktif untuk mencocokkan (PO|item|isi per MC|sisa pack|sisa MC):
+${list}
+Balas HANYA JSON: {"tanggal":"YYYY-MM-DD" atau null,"bagian":[{"jenis":"output" atau "packing","shift":"Shift 1"/"Shift 2"/"Shift 3" atau null,"baris":[{"po":"10002225369","item4":"0211","item":"kode lengkap dari daftar bila jelas, else null","mc":238,"isi":60,"pack":14280,"sisa_mc_sebelum":238,"sisa_mc_sesudah":0,"catatan":"-Header"}],"total_mc":927,"total_pack":55020}],"catatan_umum":""}
+Tulis angka persis seperti di foto (buang titik ribuan). Angka yang tidak terbaca = null; jangan menebak. Urutan baris sesuai foto.`;
+    const v=await SAMPLE.json(prompt,{images:imgs,modelTier:'complex',cache:false});
+    if(!v||!Array.isArray(v.bagian)) throw new Error('Hasil bacaan tidak berformat. Coba foto yang lebih jelas.');
+    PH.tgl=/^\d{4}-\d{2}-\d{2}$/.test(v.tanggal||'')?v.tanggal:isoDate(Date.now()); PH.note=String(v.catatan_umum||''); PH.sec=[]; PH.rows=[];
+    let lastSh='Shift 1'; v.bagian.forEach((b,bi)=>{ const type=/pack/i.test(b.jenis||'')?'pk':'out', sh=/shift\s*[123]/i.test(b.shift||'')?('Shift '+String(b.shift).match(/[123]/)[0]):lastSh; if(type==='out') lastSh=sh;
+      PH.sec.push({bi,type,shift:sh,tmc:b.total_mc==null?null:+b.total_mc,tpk:b.total_pack==null?null:+b.total_pack});
+      (b.baris||[]).forEach(x=>{ const rs=phResolve(x.po,x.item4,x.item), n=v=>v==null||v===''?null:+String(v).replace(/[^\d.-]/g,'');
+        PH.rows.push({use:true,bi,type,shift:sh,key:rs.key,note:rs.note,poR:String(x.po||''),it4:String(x.item4||'').slice(-4),mc:n(x.mc),isi:n(x.isi),pack:n(x.pack),sb:n(x.sisa_mc_sebelum),sa:n(x.sisa_mc_sesudah),ket:String(x.catatan||'').trim()}); }); });
+    if(!PH.rows.length) throw new Error('Tidak ada baris yang terbaca.');
+    phCheck().forEach((c,i)=>{ if(c.F.some(f=>/sudah ada di Log_/.test(f[1]))) PH.rows[i].use=false; });
+    phRender();
+  }catch(e){ const m=e&&e.code==='not_granted'?'Izin membaca foto ditolak.':e&&e.code==='rate_limited'?'Batas pemakaian Claude tercapai; coba lagi nanti.':((e&&e.message)||String(e)); $('phOut').innerHTML=`<div class="ph-err">${esc(m)}</div>`; }
+  finally{ PH.busy=false; $('phRead').disabled=!PH.files.length; } }
+function phCheck(){ const run={}, dm={}; return PH.rows.map(x=>{ const F=[]; const r=x.key?D.recap.find(q=>q.po+'|'+q.item===x.key):null;
+    if(!x.use){ const dup=r&&(x.type==='out'?(D.logs||[]).some(l=>l.tgl===PH.tgl&&l.shift===x.shift&&l.po===r.po&&l.item===r.item&&l.qty===x.pack):(D.packs||[]).some(l=>l.tgl===PH.tgl&&l.po===r.po&&l.item===r.item&&l.qty===x.pack)); return {F:[['na',dup?'sudah tersimpan sebelumnya':'tidak disimpan']],r}; }
+    if(!r){ F.push(['bad',x.note||'pilih PO / item']); return {F,r}; } if(x.note) F.push(['warn',x.note]);
+    if(!(x.pack>0)) F.push(['bad','qty pack kosong']);
+    if(x.mc&&x.isi&&x.pack&&x.mc*x.isi!==x.pack) F.push(['warn',`MC×isi = ${nf.format(x.mc*x.isi)}`]);
+    if(x.isi&&r.cp&&x.isi!==r.cp) F.push(['warn',`isi/MC di Sheet ${r.cp}`]);
+    if(x.type==='out'){ const done=(D.logs||[]).filter(l=>l.tgl===PH.tgl&&l.po===r.po&&l.item===r.item&&PH.rows.some(y=>y.type==='out'&&y.key===x.key&&y.shift===l.shift&&y.pack===l.qty)).reduce((a,l)=>a+(l.qty||0),0), before=r.sisa+done-(run[x.key]||0); run[x.key]=(run[x.key]||0)+(x.pack||0); const bm=r.cp?Math.round(before/r.cp):null;
+      if(x.sb!=null&&bm!=null&&x.sb!==bm) F.push(['warn',`sisa MC foto ${nf.format(x.sb)}, Sheet ${nf.format(bm)}`]); else if(x.sb!=null&&bm!=null) F.push(['ok','sisa MC cocok']);
+      if(x.pack>before) F.push(['warn',`melebihi sisa ${nf.format(Math.max(0,before))}`]);
+      if((D.logs||[]).some(l=>l.tgl===PH.tgl&&l.shift===x.shift&&l.po===r.po&&l.item===r.item&&l.qty===x.pack)) F.push(['bad','sudah ada di Log_Output']); }
+    else { const fi=fgInfo(r); if(!fi.known) F.push(['warn','PO-item belum ada di FG_ERP']); else { const left=fi.dummy-(dm[x.key]||0); dm[x.key]=(dm[x.key]||0)+(x.pack||0); if(x.pack>left) F.push(['warn',`melebihi dummy ${nf.format(Math.max(0,left))}`]); else F.push(['ok',`dummy ${nf.format(left)}`]); }
+      if((D.packs||[]).some(l=>l.tgl===PH.tgl&&l.po===r.po&&l.item===r.item&&l.qty===x.pack)) F.push(['bad','sudah ada di Log_Packing']); }
+    return {F,r}; }); }
+function phRender(){
+  const C=phCheck(), use=PH.rows.filter(x=>x.use), nOut=use.filter(x=>x.type==='out').length, nPk=use.filter(x=>x.type==='pk').length, bad=C.filter((c,i)=>PH.rows[i].use&&c.F.some(f=>f[0]==='bad')).length, warn=C.filter((c,i)=>PH.rows[i].use&&c.F.some(f=>f[0]==='warn')).length;
+  const secTxt=PH.sec.map(sc=>{ const rs=PH.rows.filter(x=>x.bi===sc.bi), sp=rs.reduce((a,x)=>a+(x.pack||0),0), sm=rs.reduce((a,x)=>a+(x.mc||0),0), okP=sc.tpk==null||sc.tpk===sp, okM=sc.tmc==null||sc.tmc===sm;
+    return `<div class="ph-sec ${okP&&okM?'ok':'bad'}"><b>${sc.type==='pk'?'Packing':esc(sc.shift)}</b><span>${rs.length} baris · ${nf.format(sm)} MC · ${nf.format(sp)} pack</span><small>${sc.tpk==null?'total di foto tidak terbaca':okP&&okM?'✓ sama dengan total di foto':`total di foto ${sc.tmc!=null?nf.format(sc.tmc)+' MC · ':''}${nf.format(sc.tpk)} pack`}</small></div>`; }).join('');
+  const shOpt=v=>['Shift 1','Shift 2','Shift 3'].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
+  $('phOut').innerHTML=`<div class="ph-rv"><div class="ph-rh"><label class="field"><span class="mini">Tanggal produksi</span><input type="date" id="phTgl" value="${PH.tgl}"></label><div class="ph-secs">${secTxt}</div></div>
+    ${PH.note?`<p class="mini" style="margin:0 0 8px">Catatan Claude: ${esc(PH.note)}</p>`:''}
+    <div class="tw" style="margin:0"><table id="phTbl"><thead><tr><th></th><th>Bagian</th><th>Shift</th><th>PO / item</th><th class="r">MC</th><th class="r">Isi</th><th class="r">Pack</th><th class="r">Sisa MC foto</th><th>Catatan</th><th>Cek</th></tr></thead><tbody>${PH.rows.map((x,i)=>{ const c=C[i], cand=phCand(x.it4||(x.key||'').slice(-4));
+      return `<tr data-i="${i}" class="${x.use?'':'off'} ${c.F.some(f=>f[0]==='bad')?'ph-bad':c.F.some(f=>f[0]==='warn')?'ph-warn':''}"><td><input type="checkbox" data-f="use" ${x.use?'checked':''} aria-label="Simpan baris ini"></td>
+      <td><select data-f="type"><option value="out" ${x.type==='out'?'selected':''}>Output</option><option value="pk" ${x.type==='pk'?'selected':''}>Packing</option></select></td><td><select data-f="shift">${shOpt(x.shift)}</select></td>
+      <td><select data-f="key" class="ph-key"><option value="">— pilih —</option>${cand.map(r=>`<option value="${esc(r.po+'|'+r.item)}" ${x.key===r.po+'|'+r.item?'selected':''}>${esc(r.po)} / ${esc(r.item)}</option>`).join('')}${x.key&&!cand.some(r=>r.po+'|'+r.item===x.key)?`<option value="${esc(x.key)}" selected>${esc(x.key.replace('|',' / '))}</option>`:''}</select></td>
+      <td class="r"><input type="number" data-f="mc" value="${x.mc??''}" min="0"></td><td class="r"><input type="number" data-f="isi" value="${x.isi??''}" min="0"></td><td class="r"><input type="number" data-f="pack" value="${x.pack??''}" class="ph-pk"></td>
+      <td class="r num mini">${x.sb!=null?nf.format(x.sb):'–'} → ${x.sa!=null?nf.format(x.sa):'–'}</td><td><input data-f="ket" value="${esc(x.ket)}"></td><td class="ph-ck">${c.F.map(f=>`<span class="pill ${f[0]==='bad'?'late':f[0]==='warn'?'warn':f[0]==='ok'?'ok':'na'}">${esc(f[1])}</span>`).join('')}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="ph-ft"><span class="mini">${nOut} baris output → Log_Output · ${nPk} baris packing → Log_Packing${bad?` · <b class="neg">${bad} baris harus diperbaiki</b>`:''}${warn?` · ${warn} baris perlu ditinjau`:''}</span><div><button type="button" class="btn sec sm" id="phClr">Buang hasil</button><button type="button" class="btn pri" id="phSave" ${bad||!(nOut+nPk)?'disabled':''}>${ROLE==='owner'&&LIVE?'Simpan':'Kirim'} ${nOut+nPk} baris</button></div></div></div>`;
+  $('phTgl').onchange=e=>{ PH.tgl=e.target.value||PH.tgl; phRender(); };
+  $('phTbl').querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{ const x=PH.rows[+el.closest('tr').dataset.i], f=el.dataset.f;
+    if(f==='use') x.use=el.checked; else if(f==='mc'||f==='isi'){ const auto=x.pack==null||x.pack===(x.mc||0)*(x.isi||0); x[f]=el.value===''?null:+el.value; if(auto&&x.mc&&x.isi) x.pack=x.mc*x.isi; }
+    else if(f==='pack') x.pack=el.value===''?null:+el.value; else if(f==='key'){ x.key=el.value; x.note=''; } else x[f]=el.value; phRender(); });
+  $('phClr').onclick=()=>{ PH.rows=[]; PH.sec=[]; $('phOut').innerHTML=''; }; $('phSave').onclick=phSave; }
+async function phSave(){ const C=phCheck(); if(PH.rows.some((x,i)=>x.use&&C[i].F.some(f=>f[0]==='bad'))){ toast('Masih ada baris merah yang harus diperbaiki.',true); return; }
+  const pick=t=>PH.rows.filter(x=>x.use&&x.type===t).map(x=>{ const [po,item]=x.key.split('|'); return {shift:x.shift,po,item,qty:Math.round(x.pack),ket:x.ket}; });
+  const out=pick('out'), pk=pick('pk'), to=out.reduce((a,o)=>a+o.qty,0), tp=pk.reduce((a,o)=>a+o.qty,0), warn=PH.rows.filter((x,i)=>x.use&&C[i].F.some(f=>f[0]==='warn')).length;
+  if(!await ask('Simpan hasil bacaan foto?',`<p class="note" style="font-size:13.5px">Tanggal <b>${fD(parseDT(PH.tgl))}</b>: <b>${out.length} baris output</b> (${nf.format(to)} pack) ke Log_Output${pk.length?` dan <b>${pk.length} baris packing</b> (${nf.format(tp)} pack) ke Log_Packing`:''}.</p>${warn?`<p class="note" style="color:var(--warn)">${warn} baris masih bertanda kuning. Pastikan sudah Anda cek dengan foto.</p>`:''}`)) return;
+  if(await submit('lapor',{tgl:PH.tgl,out,pk},`Foto laporan ${PH.tgl}: ${out.length} output (${nf.format(to)} pack), ${pk.length} packing`,`${out.length+pk.length} baris dari foto tersimpan.`)){ PH={files:[],rows:[],sec:[],tgl:'',busy:false}; $('phOut').innerHTML=''; $('phThumbs').innerHTML=''; $('phRead').disabled=true; } }
+(function(){ $('phFile').onchange=e=>{ PH.files=[...e.target.files].slice(0,4); e.target.value=''; $('phThumbs').innerHTML=PH.files.map(f=>`<img alt="" src="${URL.createObjectURL(f)}">`).join(''); $('phRead').disabled=!PH.files.length; }; $('phRead').onclick=phRead; })();
+function renderOut(){ phInit();
   const groups={}; OUT.forEach((o,i)=>{ const k=o.tgl+'|'+o.item; (groups[k]=groups[k]||{tgl:o.tgl,item:o.item,list:[]}).list.push(Object.assign({i},o)); });
   const G=Object.values(groups);
   $('outDraft').innerHTML=G.length?`<table class="oi-dt"><thead><tr><th>Tanggal</th><th>Item</th><th>PO</th><th class="r">Shift 1</th><th class="r">Shift 2</th><th class="r">Total</th><th></th></tr></thead><tbody>`+
@@ -2355,7 +2484,7 @@ function startQLog(){
     PEND_EDITS=rows.filter(r=>r.type==='editlog'&&r.status==='pending').map(r=>{ try{ return JSON.parse(r.payload).row; }catch(e){ return null; } }).filter(Boolean); if(D) renderLogs();
     const names={}; if(USER){ try{ const ids=[...new Set(rows.map(r=>r.by).filter(Boolean))]; const ps=ids.length?await USER.profiles(ids):{}; ids.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'Editor'); }catch(e){} }
     const st={pending:'<span class="pill warn">Menunggu sinkron</span>',done:'<span class="pill ok">Masuk Sheet</span>',error:'<span class="pill late">Gagal</span>'};
-    const tp={poinfo:'Info PO',delline:'Hapus PO/item',ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbadel:'Hapus PO forecast',tbasaldo:'Hapus saldo TBA',packing:'Packing dummy',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
+    const tp={poinfo:'Info PO',delline:'Hapus PO/item',ready:'Kesiapan material',tbaoff:'Nonaktifkan PO forecast',tbadel:'Hapus PO forecast',tbasaldo:'Hapus saldo TBA',packing:'Packing dummy',lapor:'Input dari foto',fgimport:'Impor Progress per PO',tbaon:'Aktifkan PO forecast',output:'Output',order:'Order baru',scenario:'Skenario',baseline:'Baseline',editlog:'Ubah output',editpo:'Ubah PO',alokasi:'Alokasi TBA',rulereq:'Permintaan aturan',rules:'Aturan',orderbatch:'Impor PO',harga:'Harga item',kendala:'Kendala item',qorder:'Urutan antrean'};
     $('qLog').innerHTML=`<thead><tr><th>Dikirim</th><th>Oleh</th><th>Jenis</th><th>Isi</th><th>Status</th>${ROLE==='owner'?'<th></th>':''}</tr></thead><tbody>`+
       (rows.map(r=>`<tr><td class="num" style="font-size:12px">${fDT(r.at)}</td><td>${esc(names[r.by]||'Editor')}</td><td>${tp[r.type]||esc(r.type)}</td><td style="white-space:normal;max-width:420px">${esc(r.summary||'')}${r.msg?`<div class="src" style="color:var(--late)">${esc(r.msg)}</div>`:''}</td><td>${st[r.status]||esc(r.status)}</td>${ROLE==='owner'?`<td>${r.status==='error'?`<button type="button" class="btn sm" data-retry="${esc(r.id)}">Ulangi</button>`:''}</td>`:''}</tr>`).join('')||`<tr><td colspan="6" class="empty">Belum ada pengajuan.</td></tr>`)+'</tbody>';
     $('qLog').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{ try{ await DB.collection('queue').doc(b.dataset.retry).update({status:'pending',msg:''}); }catch(e){ toast('Gagal mengulang: '+e.message,true); } });
@@ -2463,6 +2592,20 @@ const APPLY={
     await write([{copyPaste:{source:gr('Log_Output',r0-1,7,r0-1,10),destination:gr('Log_Output',r0,7,r0+n-1,10),pasteType:'PASTE_FORMULA'}},upd('Log_Output',r0,1,rowsOut),
       logReq('Alokasi TBA',p.lines.length,`${p.item} ${tot} pack: `+p.lines.map(l=>l.po+'='+l.qty).join(', ')+(p.ket?' | '+p.ket:''),who)]);
   },
+  async lapor(p,who){
+    const fresh=await readSheet(), keys=new Set(fresh.recap.map(r=>r.po+'|'+r.item)), err=m=>Object.assign(new Error(m),{code:'stale'});
+    [...p.out,...p.pk].forEach(o=>{ if(!keys.has(o.po+'|'+o.item)) throw err(`${o.po} / ${o.item} tidak ada di Recap_Order.`); });
+    const W=[]; if(p.out.length){ const r0=ROWS.logNext, n=p.out.length;
+      W.push({copyPaste:{source:gr('Log_Output',r0-1,7,r0-1,10),destination:gr('Log_Output',r0,7,r0+n-1,10),pasteType:'PASTE_FORMULA'}},upd('Log_Output',r0,1,p.out.map(o=>[{date:parseDT(p.tgl)},o.shift,o.po,o.item,+o.qty,o.ket||'']))); }
+    if(p.pk.length) W.push(upd('Log_Packing',ROWS.pkNext,1,p.pk.map(o=>[{date:parseDT(p.tgl)},o.shift,o.po,o.item,+o.qty,o.ket||'',{date:Date.now()},who||''])));
+    W.push(logReq('Input dari foto laporan',p.out.length+p.pk.length,`${p.tgl}: output ${p.out.map(o=>`${o.shift} ${o.po}/${o.item}=${o.qty}`).join('; ')}${p.pk.length?' | packing '+p.pk.map(o=>`${o.po}/${o.item}=${o.qty}`).join('; '):''}`,who));
+    await write(W); },
+  async fgimport(p,who){
+    const n=p.rows.length; if(n>795) throw Object.assign(new Error('Data ERP lebih dari 795 baris PO-item.'),{code:'stale'});
+    const W=[{repeatCell:{range:gr('FG_ERP',5,1,800,5),cell:{},fields:'userEnteredValue'}},upd('FG_ERP',3,2,[[{date:parseDT(p.date)}]]),upd('FG_ERP',5,1,p.rows)];
+    if(p.mut.length) W.push(upd('FG_Mutasi',ROWS.mtNext,1,p.mut.map(m=>[{date:Date.now()},{date:parseDT(p.date)},m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],who||''])));
+    W.push(logReq('Impor Progress per PO',n,`FG_ERP diganti (${n} PO-item, data s.d. ${p.date}, file ${p.file||'-'}); ${p.mut.length} mutasi: Dummy→FG ${p.up} pack, FG→Dummy ${p.down} pack`,who));
+    await write(W); },
   async packing(p,who){
     const fresh=await readSheet(), err=m=>Object.assign(new Error(m),{code:'stale'}); const r=fresh.recap.find(x=>x.po===p.po&&x.item===p.item); if(!r) throw err(`${p.po} / ${p.item} tidak ada di Recap_Order.`);
     const r0=ROWS.pkNext; await write([upd('Log_Packing',r0,1,[[{date:parseDT(p.tgl)},p.shift,p.po,p.item,p.qty,p.ket||'',{date:Date.now()},who||'']]),
@@ -2927,6 +3070,7 @@ document.addEventListener('click',e=>{ if(!e.target.closest('.bar')) $('tip').hi
   await resolveRole();
   if(ROLE==='owner') MCP=await use('mcp');
   if(ROLE==='owner'||ROLE==='editor') SAMPLE=await use('sample');
+  phInit();
   await load();
 })();
 </script>
