@@ -43,15 +43,15 @@ html,body{margin:0;padding:0}
     <div class="gs" id="gs" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gsQ" type="search" placeholder="Cari PO, item / DPCI, program, customer…" autocomplete="off" aria-label="Cari di dashboard" aria-controls="gsList" aria-expanded="false"><kbd>/</kbd><div class="gs-list" id="gsList" role="listbox" hidden></div></div>
   </div>
 </header>
-<div class="hero" data-sec="ringkasan"><div class="hero-in" id="hero"></div></div>
 <div class="wrap">
+<div class="sum" data-sec="ringkasan">
+<div class="hero" data-sec="ringkasan"><div class="hero-in" id="hero"></div></div>
   <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p><div class="ap" id="apBox" hidden><div class="ap-h">Action plan</div><ol class="ap-l" id="apList"></ol></div></section>
+    <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"></section>
   <section class="now-wrap" id="bulanini" data-sec="ringkasan" aria-label="Bulan ini"><div class="now-g">
     <div class="now-p" id="nowG"></div><div class="now-p" id="nowT"></div><div class="now-p" id="nowC"></div>
   </div></section>
-
-
-
+</div>
   <div id="banner"></div>
   <div class="layout">
     <aside class="rail" aria-label="Parameter simulasi">
@@ -63,7 +63,6 @@ html,body{margin:0;padding:0}
       </div>
     </aside>
     <main>
-      <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"></section>
 
       <section class="card" id="sales" data-sec="sales">
         <div class="card-h"><div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 4 3 6-8"/></svg></span><div><h2>Proyeksi production sales</h2><p>Nilai produksi per minggu (qty × harga SO) dari jadwal antrean hasil simulasi, digabung dengan nilai aktual dari Log_Output. Ikut membaca kesiapan material, supply sebagian, dan parameter simulasi yang sedang aktif.</p></div></div>
@@ -715,8 +714,8 @@ function renderNow(){ if(!D||!SIM) return; const P=ST.params, today=new Date(); 
   const col=(pct>=pace-0.02||!late.length)?'var(--ok)':pct>=pace-0.12?'var(--warn)':'var(--late)';
   const A=(f)=>{ const a=Math.PI*(1-f); return [100+80*Math.cos(a),100-80*Math.sin(a)]; }, [ex,ey]=A(Math.min(pct,1)), [px,py]=A(Math.min(pace,1));
   $('nowG').innerHTML=`<div class="now-h"><h3>Output ${MN[mo]} ${y}</h3><span>${wdLeft} hari kerja tersisa</span></div>
-    <svg class="now-gauge" viewBox="0 0 200 128" role="img" aria-label="Progres output bulan ini ${Math.round(pct*100)} persen"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/>${pct>0?`<path d="M20 100A80 80 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round"/>`:''}<line x1="${(100+(px-100)*0.78).toFixed(1)}" y1="${(100+(py-100)*0.78).toFixed(1)}" x2="${(100+(px-100)*1.14).toFixed(1)}" y2="${(100+(py-100)*1.14).toFixed(1)}" stroke="var(--ink)" stroke-width="2.5"/><text x="100" y="90" text-anchor="middle" class="now-gv">${Math.round(pct*100)}%</text><text x="100" y="124" text-anchor="middle" class="now-gs">dari yang harus selesai bulan ini</text></svg>
-    <div class="now-leg"><span><i style="background:${col}"></i>Output aktual</span><span><i class="ln"></i>Laju seharusnya (${Math.round(pace*100)}% hari kerja lewat)</span></div>
+    <div class="now-gw"><svg class="now-gauge" viewBox="0 0 200 128" role="img" aria-label="Progres output bulan ini ${Math.round(pct*100)} persen"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/>${pct>0?`<path d="M20 100A80 80 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round"/>`:''}<line x1="${(100+(px-100)*0.78).toFixed(1)}" y1="${(100+(py-100)*0.78).toFixed(1)}" x2="${(100+(px-100)*1.14).toFixed(1)}" y2="${(100+(py-100)*1.14).toFixed(1)}" stroke="var(--ink)" stroke-width="2.5"/><text x="100" y="90" text-anchor="middle" class="now-gv">${Math.round(pct*100)}%</text><text x="100" y="124" text-anchor="middle" class="now-gs">dari yang harus selesai bulan ini</text></svg>
+    <div class="now-leg"><span><i style="background:${col}"></i>Output aktual</span><span><i class="ln"></i>Laju seharusnya (${Math.round(pace*100)}% hari kerja lewat)</span></div></div>
     <dl class="now-kv"><dt>Output s.d. hari ini</dt><dd>${nf.format(outM)} pack</dd><dt>Sisa PO ber-SW ≤ ${fD(mE.getTime())}</dt><dd>${nf.format(sisaDue)} pack${over.length?` <small>(${over.length} baris lewat SW)</small>`:''}</dd>
     <dt>Rata-rata per hari kerja</dt><dd>${nf.format(Math.round(avg))}</dd><dt>Perlu per hari kerja</dt><dd class="${need>avg*1.05&&avg?'hl':''}">${nf.format(Math.round(need))}</dd>
     <dt>Menurut jadwal</dt><dd>${late.length?`<span class="pill late">${late.length} baris selesai lewat akhir bulan</span>`:'<span class="pill ok">Semua selesai bulan ini</span>'}</dd></dl>`;
@@ -2958,8 +2957,10 @@ const sideOpen=o=>{ document.body.classList.toggle('side-open',o); $('sideScrim'
 $('sideTg').onclick=()=>sideOpen(!document.body.classList.contains('side-open')); $('sideScrim').onclick=()=>sideOpen(false);
 let CUR_SEC='ringkasan';
 const SEC_SUB={ringkasan:'Planning dan controlling folding · terhubung ke Google Sheet Master Folding'};
+function sumFit(){ const t=document.querySelector('header.top'); if(t) document.documentElement.style.setProperty('--toph',t.offsetHeight+'px'); }
+addEventListener('resize',sumFit);
 function showSec(id,noScroll){ if(id==='kendala') id='kesiapan'; const a=document.querySelector(`#snav a[href="#${id}"]`); if(!a||a.hidden) id='ringkasan';
-  CUR_SEC=id; document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
+  CUR_SEC=id; document.body.dataset.sec=id; sumFit(); document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
   document.querySelectorAll('#snav a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
   const sec=id==='ringkasan'?null:$(id), h=sec&&sec.querySelector('.card-h h2'), p=sec&&sec.querySelector('.card-h p');
   { const na=document.querySelector(`#snav a[href="#${id}"]`), gh=na&&document.querySelector(`#snav .snav-h[data-g="${na.dataset.g}"]`), ey=$('phEy'); if(ey){ ey.textContent=gh?gh.textContent:''; ey.hidden=!gh; } }
@@ -2978,6 +2979,7 @@ $('llDet').addEventListener('toggle',()=>{ if($('llDet').open&&SIM) renderCap();
 /* ======================= GANTT PO + KAPASITAS VS HULU ======================= */
 const upCfg=()=>Object.assign({},UP_DEF,(ST&&ST.upCfg)||{});
 const upEndJ=(r,J)=>r.up&&r.up.e!=null?r.up.e+J:null;
+const GK_IC=["<path d='M4 6h16M4 12h10M4 18h7'/>","<path d='M5 12.5l4.2 4.2L19 7'/>","<path d='M12 7v6M12 17h.01'/><circle cx='12' cy='12' r='9'/>","<path d='M4 17l6-6 4 4 6-8'/>","<path d='M12 7v5l3 2'/><circle cx='12' cy='12' r='9'/>"];
 let GC_OPEN=new Set(), CAP_C={k:'',v:null}, GC_STALE=true, AL_STALE=true;
 function ganttPOs(rows){ const J=upCfg().jeda*HOUR, M={}; poSummary(rows,ST.params).forEach(p=>M[p.po]=p);
   const G={}; rows.forEach(r=>{ if(!(r.q.sisa>0)||!(r.dur>0)) return; const p=M[r.q.po]; if(!p) return;
@@ -3012,21 +3014,33 @@ function capPlan(){ if(!SIM||!ST) return []; const st0=withMaster(ST), cfg=upCfg
 function capVerdict(c){ if(c.mNeed==null) return ['late','Tidak terkejar']; if(c.cur<c.mNeed) return ['late','Kurang']; if(c.cur>c.mOpt) return ['info','Berlebih']; if(c.cur<c.mOpt) return ['warn','Cukup, belum imbang'];
   return ['ok','Optimum']; }
 function renderCapReco(){ const el=$('gcReco'); if(!el) return; const C=capPlan(); if(!C.length){ el.innerHTML='<p class="mini">Belum ada item aktif.</p>'; return; }
-  const tgt=C[0].tgt, J=upCfg().jeda, ok=C.filter(c=>c.mNeed!=null&&c.cur>=c.mNeed).length;
-  const sum=`<div class="cr-sum"><b>${ok===C.length?'MP sekarang cukup untuk semua lini: tidak ada PO·item yang lewat SW karena kapasitas folding.':`${C.length-ok} dari ${C.length} lini butuh tambahan MP atau lembur agar selesai sebelum SW.`}</b>
-    <span>Folding tidak mendahului hulu (mulai ≥ mulai Sheeter/PH + ${nf1.format(J)} jam, selesai ≥ selesai hulu + ${nf1.format(J)} jam). MP optimum = MP terkecil yang tidak lewat SW dan menjaga 80% PO closed paling lambat ${nf1.format(tgt)} hari setelah hulu selesai.</span></div>`;
-  const card=c=>{ const [k,t]=capVerdict(c), d=c.mOpt-c.cur, m=x=>x?`${x.fix} PO·item`:'–';
-    const lines=[];
-    if(c.mNeed==null) lines.push(`Sampai ${Math.max(...[c.cur*3,c.cur+15].map(Math.ceil))} MP pun masih ada yang lewat SW: penyebabnya bukan kapasitas (cek urutan antrean / kalender).`);
-    else if(c.cur<c.mNeed) lines.push(`Lewat SW dengan MP sekarang: <b>${c.now.fix} PO·item</b>. Minimal <b>${c.mNeed} MP</b> (+${c.mNeed-c.cur})`+(c.ot24?' · pola sudah 24 jam, lembur tidak menambah jam':c.otNeed!=null?` atau lembur <b>${nf1.format(c.otNeed)} jam/hari</b> dengan ${c.cur} MP`:' · lembur ≤ '+nf1.format(Math.min(8,24-c.hDay))+' jam/hari belum cukup')+'.');
-    else lines.push(`MP sekarang selesai sebelum SW${c.mNeed<c.cur?` · cukup dengan minimal <b>${c.mNeed} MP</b>`:''}.`);
-    if(c.now.hulu) lines.push(`<span class="cr-h">${c.now.hulu} PO·item lewat SW karena jadwal hulu sendiri sudah melewati SW: tidak bisa dikejar dengan MP folding.</span>`);
-    if(c.opt) lines.push(`Gap closed vs hulu (80% PO): sekarang <b>${nf1.format(c.now.p80)} hari</b> → dengan ${c.mOpt} MP <b>${nf1.format(c.opt.p80)} hari</b>${c.optHit?'':` (target ${nf1.format(c.tgt)} hari tidak tercapai: dibatasi hulu / urutan)`}.`);
-    return `<div class="cr-c l-${laneRank(c.L)}"><div class="cr-t"><b>${LANE_LBL[c.L]}</b><span class="pill ${k}">${t}</span></div>
-      <div class="cr-n"><div><small>MP sekarang</small><b>${c.cur}${c.mixed?'<i title="Ada baris dengan MP khusus; angka ini MP terbanyak">*</i>':''}</b></div><span class="cr-ar">→</span><div><small>MP optimum</small><b class="${d>0?'up':d<0?'dn':''}">${c.mOpt}</b><em>${d>0?'+'+d:d<0?d:'±0'}</em></div><div><small>Min. agar ≤ SW</small><b>${c.mNeed??'–'}</b></div></div>
-      <ul>${lines.map(x=>`<li>${x}</li>`).join('')}</ul>
-      ${c.mOpt!==c.cur?`<button type="button" class="btn sm" data-crap="${esc(c.L)}" data-m="${c.mOpt}" title="Isi MP ${c.mOpt} di semua baris aktif lini ini (skenario simulasi, belum disimpan)">Coba ${c.mOpt} MP di simulasi</button>`:''}</div>`; };
-  el.innerHTML=sum+`<div class="cr-g">${C.map(card).join('')}</div>`;
+  const cfg=upCfg(), tgt=C[0].tgt, J=cfg.jeda, short=C.filter(c=>c.mNeed==null||c.cur<c.mNeed), over=C.filter(c=>c.mNeed!=null&&c.cur>c.mOpt), dOver=over.reduce((a,c)=>a+(c.cur-c.mOpt),0), dNeed=short.reduce((a,c)=>a+((c.mNeed??c.cur)-c.cur),0);
+  const ok=!short.length, ic=ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><path d="M10.3 3.9L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>';
+  const head=ok?(over.length?`MP sekarang cukup untuk semua lini, dan ada kelebihan ${dOver} MP yang bisa digeser`:'MP sekarang cukup dan sudah seimbang dengan hulu'):`${short.length} lini butuh tambahan ${dNeed} MP atau lembur agar selesai sebelum SW`;
+  const sum=`<div class="cx-hero ${ok?'ok':'bad'}"><div class="cx-ic">${ic}</div><div class="cx-tx"><small>Rekomendasi kapasitas folding</small><b>${head}</b>
+      <span class="cx-chips"><span>Folding ≥ hulu + ${nf1.format(J)} jam</span><span>Target closed ≤ ${nf1.format(tgt)} hari setelah hulu (80% PO)</span><span>Sheeter + PH disimulasikan</span></span></div>
+    <div class="cx-tot">${C.map(c=>{ const [k]=capVerdict(c); return `<div class="${k}"><small>${esc(LANE_S[c.L]||c.L)}</small><b>${c.cur}<i>→</i>${c.mOpt}</b></div>`; }).join('')}</div></div>`;
+  const card=c=>{ const [k,t]=capVerdict(c), d=c.mOpt-c.cur, need=c.mNeed, mx=Math.max(c.cur,c.mOpt,need||0)*1.25||1, X=v=>Math.max(0,Math.min(100,v/mx*100));
+    const zN=need!=null?X(need):100, zO=X(Math.max(c.mOpt,need||0)), close=Math.abs(zO-zN)<14;
+    const meter=`<div class="cx-m"><div class="cx-trk"><span class="z0" style="width:${zN}%"></span>${need!=null?`<span class="z1" style="left:${zN}%;width:${Math.max(0,zO-zN)}%"></span><span class="z2" style="left:${zO}%;right:0"></span>`:''}
+        <span class="cx-pin" style="left:${X(c.cur)}%"><em style="${X(c.cur)>85?'transform:translateX(-88%)':X(c.cur)<15?'transform:translateX(-12%)':''}">Sekarang ${c.cur}</em></span></div>
+      <div class="cx-lb">${(()=>{ const tf=x=>x<12?'transform:none':x>88?'transform:translateX(-100%)':''; if(need!=null&&close) return `<span class="lo" style="left:${zO}%;${tf(zO)}">Min ≤ SW<b>${need}</b> · Optimum<b>${c.mOpt}</b></span>`;
+        return (need!=null?`<span class="ln" style="left:${zN}%;${tf(zN)}">Min ≤ SW<b>${need}</b></span>`:'')+`<span class="lo" style="left:${zO}%;${tf(zO)}">Optimum<b>${c.mOpt}</b></span>`; })()}</div></div>`;
+    const late=c.now.fix, st=[
+      ['Lewat SW (kapasitas)',late?`${late} <small>PO·item</small>`:'0',late?'late':'ok'],
+      ['Gap closed vs hulu',`${nf1.format(c.now.p80)}<i>→</i>${c.opt?nf1.format(c.opt.p80):'–'} <small>hari</small>`,c.opt&&c.opt.p80<=c.tgt?'ok':'warn'],
+      [c.ot24?'Lembur':'Alternatif lembur',c.mNeed!=null&&c.cur<c.mNeed?(c.ot24?'<small>pola 24 jam</small>':c.otNeed!=null?`${nf1.format(c.otNeed)} <small>jam/hari</small>`:'<small>&gt; '+nf1.format(Math.min(8,24-c.hDay))+' jam</small>'):'<small>tidak perlu</small>','']];
+    const notes=[]; if(c.mNeed==null) notes.push('Sampai 3× MP pun masih ada yang lewat SW: penyebabnya urutan antrean / kalender, bukan kapasitas.');
+    if(c.now.hulu) notes.push(`${c.now.hulu} PO·item lewat SW karena jadwal hulu sendiri sudah melewati SW.`);
+    if(!c.optHit&&c.opt) notes.push(`Target ${nf1.format(c.tgt)} hari tidak tercapai: dibatasi jadwal hulu / urutan.`);
+    if(c.mixed) notes.push('Ada baris dengan MP khusus; MP sekarang = MP terbanyak.');
+    return `<article class="cx-c v-${k} l-${laneRank(c.L)}"><header><span class="cx-ln"><i></i>${esc(LANE_LBL[c.L])}</span><span class="cx-v ${k}">${t}</span></header>
+      <div class="cx-big"><div><small>MP sekarang</small><b>${c.cur}</b></div><span class="cx-arr"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span><div><small>MP optimum</small><b class="o">${c.mOpt}</b></div>
+        <span class="cx-d ${d>0?'up':d<0?'dn':'eq'}">${d>0?'+'+d+' MP':d<0?'−'+(-d)+' MP':'pas'}</span></div>
+      ${meter}<div class="cx-st">${st.map(([a,b,cc])=>`<div class="${cc}"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+      ${notes.length?`<p class="cx-n">${notes.join(' ')}</p>`:''}
+      <footer><span class="mini">${c.now.n} PO·item aktif · ${nf.format(Math.round(c.now.jam))} jam kerja</span>${c.mOpt!==c.cur?`<button type="button" class="btn sm pri" data-crap="${esc(c.L)}" data-m="${c.mOpt}" title="Isi MP ${c.mOpt} di semua baris aktif lini ini (skenario simulasi, belum disimpan)">Coba ${c.mOpt} MP</button>`:''}</footer></article>`; };
+  el.innerHTML=sum+`<div class="cx-g">${C.map(card).join('')}</div><div class="cx-lg"><span><i class="z0"></i>MP di sini: ada PO lewat SW</span><span><i class="z1"></i>Selesai ≤ SW, tapi closed > ${nf1.format(tgt)} hari setelah hulu</span><span><i class="z2"></i>Seimbang dengan hulu</span><span><i class="pin"></i>MP sekarang</span></div>`;
   el.querySelectorAll('[data-crap]').forEach(b=>b.onclick=()=>{ const L=b.dataset.crap, m=+b.dataset.m; ST.queue.forEach(q=>{ if(q.lini===L&&q.sisa>0) q.mp=m; }); update(); toast(`Simulasi: ${LANE_LBL[L]} memakai ${m} MP. Simpan dari Antrean / Parameter bila sudah sesuai.`); }); }
 
 /* ---- Gantt per PO ---- */
@@ -3043,7 +3057,7 @@ function renderGantt(){ if(!SIM||!$('gcBody')) return; GC_STALE=false; renderCap
   const ok=all.filter(g=>rk(g)==='ok'||rk(g)==='warn'||rk(g)==='kd').length, late=all.filter(g=>rk(g)==='late').length, hl=all.filter(g=>rk(g)==='hulu').length;
   const gu=all.filter(g=>g.gapUp!=null).map(g=>g.gapUp).sort((a,b)=>a-b), med=gu.length?gu[Math.floor((gu.length-1)/2)]:null;
   $('gcKpi').innerHTML=[['PO aktif',all.length,''],['Selesai sebelum SW',ok,'ok'],['Lewat SW (kapasitas/urutan)',late,late?'late':''],['Lewat SW karena hulu',hl,hl?'warn':''],['Median gap closed vs hulu',med==null?'–':nf1.format(med)+' hari','']]
-    .map(([a,b,c])=>`<div class="gk ${c}"><small>${a}</small><b>${b}</b></div>`).join('');
+    .map(([a,b,c],i)=>`<div class="gk ${c}"><span class="gk-i"><svg viewBox="0 0 24 24">${GK_IC[i]}</svg></span><div><small>${a}</small><b>${b}</b></div></div>`).join('');
   if(!L.length){ $('gcHead').innerHTML=''; $('gcBody').innerHTML='<div class="gc-empty">Tidak ada PO yang cocok dengan saringan.</div>'; return; }
   const t0=dayStart(Math.min(parseDT(ST.params.start)||Date.now(),...L.map(g=>g.fs))), t1=addDays(dayStart(Math.max(...L.map(g=>Math.max(g.fe,g.sw||0,g.ue||0)))),3), span=t1-t0;
   const x=t=>Math.max(0,Math.min(100,(t-t0)/span*100)), w=(a,b)=>Math.max(.35,x(b)-x(a));
