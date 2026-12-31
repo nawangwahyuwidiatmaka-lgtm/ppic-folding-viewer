@@ -2088,18 +2088,18 @@ table#dmTbl td.ord>div.q-pg:not(.q-it):not(.qno):not(.ovr):not(.rq-n){display:in
 
       <section class="card" id="alur" data-sec="alur">
         <div class="card-h">
-          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4l4 6M7 18h4l4-6M15 12h2"/></svg></span><div><h2>Alur proses &amp; supply hulu</h2><p>Tentukan folding disuplai dari bagian mana (terdekat). Jadwal folding mengikuti progres bagian itu: mulai ≥ mulai hulu + jeda, selesai ≥ selesai hulu + jeda. Default: program Sugar Paper dari PH, lainnya (mother) dari Sheeter.</p></div></div>
+          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4l4 6M7 18h4l4-6M15 12h2"/></svg></span><div><h2>Alur proses &amp; supply hulu</h2><p>Tentukan folding disuplai dari bagian mana (terdekat). Jadwal folding mengikuti progres bagian itu: mulai ≥ mulai hulu + jeda, selesai ≥ selesai hulu + jeda. Default: item yang tissue-nya diproses di Master PH (Sugar Paper, scallop) dari PH, lainnya (mother) dari Sheeter.</p></div></div>
           <div class="toolbar"><button type="button" class="btn sm" id="alReload">⟳ Baca ulang jadwal hulu</button><button type="button" class="btn sm" id="alUndo" hidden>Batalkan</button><button type="button" class="btn sm pri" id="alSave" hidden>Simpan jalur</button></div>
         </div>
         <div class="al-stat" id="alStat"></div>
         <div class="al-cfg">
-          <div class="field al-w"><label for="alPhId">Sumber jadwal PH (link Google Sheet)</label><input id="alPhId" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
+          <div class="field al-w"><label for="alPhId">Sumber jadwal PH (link Google Sheet)</label><input id="alPhId" placeholder="Kosong = Master PH (RECAP_ITEM_PH)"></div>
           <div class="field"><label for="alPhR">Tab!rentang</label><input id="alPhR" placeholder="JADWAL!A1:Z2000" style="width:150px"></div>
           <div class="field"><label for="alJeda">Jeda hulu → folding (jam)</label><input id="alJeda" type="number" step="0.5" min="0" style="width:90px"></div>
           <div class="field"><label for="alGap">Target gap closed (hari)</label><input id="alGap" type="number" step="0.5" min="0" style="width:90px"></div>
           <div class="field"><label for="alLead">Estimasi PH bila belum tersambung (hari setelah Sheeter)</label><input id="alLead" type="number" step="0.5" min="0" style="width:90px"></div>
         </div>
-        <p class="mini al-hint">Sumber PH dibaca otomatis bila tab memuat kolom PO, Item, Mulai dan Selesai. Selama belum tersambung, item PH memakai jadwal Sheeter + estimasi hari di atas.</p>
+        <p class="mini al-hint">Kosong = Master PH (RECAP_ITEM_PH): jadwal PH disimulasikan dari RECAP_ORDER_PH + PARAMETER_PH (mesin PH 1–5, urut SW, tissue menunggu Sheeter). Sheet lain dibaca otomatis bila memuat kolom PO, Item, Mulai dan Selesai. Bila tidak terbaca, item PH memakai jadwal Sheeter + estimasi hari di atas.</p>
         <div class="dm-fbar"><h3>Supply per program</h3><div class="toolbar"><span class="mini" id="alMsg"></span><input id="alQ" placeholder="Cari program / item"></div></div>
         <div class="tw"><table id="alTbl"></table></div>
       </section>
@@ -2403,7 +2403,26 @@ function simulate(st){
 
 /* ======================= LAPISAN DATA: Google Sheets lewat konektor ======================= */
 let MCP=null, DB=null, USER=null, LIVE=false, CAN_EDIT=false, MODE='none', PUB_AT=null, IDS={}, ROWS={}, LAST_PUB='';
-const SHEETER_ID='17wXCVt-M2g0vGAcwbPp_X66ej1fbJOMDT3IbyAz3l3g', ALUR_SID=990012;
+const SHEETER_ID='17wXCVt-M2g0vGAcwbPp_X66ej1fbJOMDT3IbyAz3l3g', PH_ID='1EGRtToqWQWOzAk9NwBk7goEbKypE3YmGj-CiJdxyRQQ', ALUR_SID=990012;
+/* Simulasi jadwal Master PH (RECAP_ORDER_PH + PARAMETER_PH): Sheet PH tidak menyimpan jam mulai/selesai, jadi dihitung di sini.
+   Semua job terbuka (header & tissue) berebut mesin PH; urut SW; job tissue (supplier SHEETER) tidak mulai sebelum Sheeter. */
+function phSim(R,Pp,shD,hol){ const lab=re=>{ const r=Pp.find(x=>re.test(S_(x[0]))); return r?r[1]:null; };
+  const jam=+lab(/senin/i)||7, jamSab=lab(/sabtu/i)==null?5:+lab(/sabtu/i), shift=+lab(/shift per hari/i)||2, eff=+lab(/efisiensi/i)||1, cut=lab(/pecah job/i)==null?14:+lab(/pecah job/i), st0=lab(/mulai simulasi/i);
+  const M={}; Pp.forEach(r=>{ const n=S_(r[0]); if(/^PH\s*\d+$/i.test(n)) M[n.toUpperCase().replace(/\s+/,' ')]={on:!/^t|^n/i.test(S_(r[1])),add:+r[2]||0}; });
+  const start=typeof st0==='number'?serialToLocal(st0):Date.now(), H=new Set(hol||[]);
+  const ivs=add=>{ const out=[]; for(let d=dayStart(start);d<start+200*DAY;d=addDays(d,1)){ const w=new Date(d).getDay(); if(w===0||H.has(isoDate(d))) continue; const h=(w===6?jamSab:jam)*shift+add; if(h>0) out.push([d+7*HOUR,d+7*HOUR+h*HOUR]); } return out; };
+  const mc={}, cal={}; Object.entries(M).forEach(([n,m])=>{ if(m.on){ mc[n]=start; cal[n]=ivs(m.add); } });
+  const place=(n,t,dur)=>{ const iv=cal[n]; let k=0; while(k<iv.length&&iv[k][1]<=t) k++; if(k>=iv.length) return [t,t+dur*HOUR]; if(t<iv[k][0]) t=iv[k][0]; const s=t; let rem=dur*HOUR;
+    while(rem>1e-6&&k<iv.length){ const av=iv[k][1]-t; if(rem<=av){ t+=rem; rem=0; } else { rem-=av; k++; if(k<iv.length) t=iv[k][0]; } } return [s,t+rem]; };
+  const jobs=[]; R.forEach(r=>{ const po=poNorm(r[1]), it=S_(r[2]), sisa=typeof r[22]==='number'?r[22]:0, jh=typeof r[24]==='number'?r[24]:0; if(!po||!it||!(sisa>0)||!(jh>0)) return;
+    const allow=S_(r[18]).toUpperCase().split(/\s*,\s*/).map(x=>x.replace(/\s+/,' ')).filter(x=>mc[x]!=null); if(!allow.length) return;
+    const tis=/SHEETER/i.test(S_(r[16]))||/TISSUE/i.test(S_(r[6])), sh=tis?shD[po+'|'+it+'|'+S_(r[3]).toUpperCase()]:null, dur=jh/eff;
+    jobs.push({po,it,tis,sw:anyDT(r[5])||9e15,dur,allow,ready:sh?Math.max(sh.s,sh.e-dur*HOUR):start}); });
+  jobs.sort((a,b)=>a.sw-b.sw||a.po.localeCompare(b.po)||a.it.localeCompare(b.it));
+  const out={}; jobs.forEach(j=>{ const n=cut>0&&j.dur>cut?Math.min(j.allow.length,Math.ceil(j.dur/cut)):1; let s=Infinity,e=0;
+    for(let p=0;p<n;p++){ const cand=j.allow.map(m=>[m,place(m,Math.max(mc[m],j.ready),j.dur/n)]).sort((a,b)=>a[1][1]-b[1][1])[0]; mc[cand[0]]=cand[1][1]; s=Math.min(s,cand[1][0]); e=Math.max(e,cand[1][1]); }
+    if(j.tis) aggUp(out,j.po+'|'+j.it,s,e,true); });
+  return {ph:out,n:jobs.length,nt:jobs.filter(j=>j.tis).length}; }
 const UP_DEF={phId:'',phRange:'',jeda:4,gap:2,phLead:1};
 const UP_SRC=['Sheeter','PH','Stok'];
 const MON3={jan:0,feb:1,mar:2,apr:3,may:4,mei:4,jun:5,jul:6,aug:7,agu:7,agt:7,sep:8,oct:9,okt:9,nov:10,dec:11,des:11};
@@ -2419,32 +2438,36 @@ function aggUp(M,key,s,e,open){ if(!key||s==null||e==null) return; const o=M[key
 function phCols(rows){ for(let i=0;i<Math.min(rows.length,10);i++){ const h=(rows[i]||[]).map(x=>S_(x).toUpperCase()); const f=re=>h.findIndex(x=>re.test(x));
     const po0=h.findIndex(x=>/^(NO[ _.]?)?PO$/.test(x)), po=po0>=0?po0:h.findIndex(x=>/(^|[^A-Z])PO([^A-Z]|$)/.test(x)&&!/SW|SELESAI|QTY/.test(x)), it=f(/ITEM|DPCI/), ms=h.findIndex(x=>/MULAI|START/.test(x)&&!/SIMULASI/.test(x)), se=h.findIndex(x=>/SELESAI|FINISH|END/.test(x)&&!/^PO[_ ]/.test(x));
     if(po>=0&&it>=0&&ms>=0&&se>=0) return {hdr:i,po,it,ms,se}; } return null; }
-async function readUpstream(prev){
-  const up={at:Date.now(),sh:{},ph:{},alur:[],cfg:Object.assign({},UP_DEF),err:{},hasTab:false,phInfo:''};
+async function readUpstream(prev,hol){
+  const up={at:Date.now(),sh:{},ph:{},phT:{},alur:[],cfg:Object.assign({},UP_DEF),err:{},hasTab:false,phInfo:''}, shD={};
   try{ const g=await gridOf(SHEET_ID,['Alur_Proses!A1:F400']); const A=g['Alur_Proses']||[]; up.hasTab=true; const c=A[2]||[];
     up.cfg={phId:S_(c[1]),phRange:S_(c[3]),jeda:N_(c[5])??UP_DEF.jeda,gap:N_(c[7])??UP_DEF.gap,phLead:N_(c[9])??UP_DEF.phLead};
     A.slice(4).forEach((r,i)=>{ const k=S_(typeof r[0]==='number'?Math.round(r[0]):r[0]), src=UP_SRC.find(x=>x.toLowerCase()===S_(r[2]).toLowerCase()); if(k&&src) up.alur.push({row:5+i,key:k,jenis:S_(r[1])||'Program',src,note:S_(r[3]),at:typeof r[4]==='number'?DT_(r[4]):'',by:S_(r[5])}); }); }
   catch(e){ up.err.alur='Tab Alur_Proses belum ada (dibuat otomatis saat jalur pertama disimpan).'; }
   try{ const g=await gridOf(SHEETER_ID,['Antrian_Produksi!A7:R700']); (g['Antrian_Produksi']||[]).forEach(r=>{ const po=poNorm(r[2]), it=S_(r[3]); if(!po||!it) return;
-      const sisa=typeof r[8]==='number'?r[8]:0, st=S_(r[17]); aggUp(up.sh,po+'|'+it,anyDT(r[14]),anyDT(r[15]),sisa>0&&!/selesai/i.test(st)); }); }
+      const sisa=typeof r[8]==='number'?r[8]:0, st=S_(r[17]); aggUp(up.sh,po+'|'+it,anyDT(r[14]),anyDT(r[15]),sisa>0&&!/selesai/i.test(st)); aggUp(shD,po+'|'+it+'|'+S_(r[4]).toUpperCase(),anyDT(r[14]),anyDT(r[15]),sisa>0); }); }
   catch(e){ up.err.sh='Jadwal Sheeter tidak terbaca ('+((e&&e.message)||e)+').'; if(prev&&prev.sh) up.sh=prev.sh; }
-  const pid=sheetIdOf(up.cfg.phId);
-  if(pid){ try{ const g=await gridOf(pid,[up.cfg.phRange||'A1:Z2000']); const rows=Object.values(g)[0]||[], c=phCols(rows);
+  const pid=sheetIdOf(up.cfg.phId)||PH_ID;
+  if(pid===PH_ID){ try{ const g=await gridOf(PH_ID,['RECAP_ORDER_PH!A2:AA3000','PARAMETER_PH!A4:C30']), R=g['RECAP_ORDER_PH']||[];
+      R.forEach(r=>{ const po=poNorm(r[1]), it=S_(r[2]); if(po&&it&&(/SHEETER/i.test(S_(r[16]))||/TISSUE/i.test(S_(r[6])))) up.phT[po+'|'+it]=1; });
+      const x=phSim(R,g['PARAMETER_PH']||[],shD,hol); up.ph=x.ph; up.phInfo=`Master PH: ${x.n} job terbuka disimulasikan (${x.nt} tissue) · ${Object.keys(up.ph).length} PO·item tissue terjadwal`; }
+    catch(e){ up.err.ph='Master PH tidak terbaca ('+((e&&e.message)||e)+').'; if(prev&&prev.ph){ up.ph=prev.ph; up.phT=prev.phT||{}; } } }
+  else if(pid){ try{ const g=await gridOf(pid,[up.cfg.phRange||'A1:Z2000']); const rows=Object.values(g)[0]||[], c=phCols(rows);
       if(!c) up.err.ph='Kolom PO / Item / Mulai / Selesai tidak ditemukan di sumber PH.';
       else { rows.slice(c.hdr+1).forEach(r=>{ const po=poNorm(r[c.po]), it=S_(r[c.it]); if(po&&it) aggUp(up.ph,po+'|'+it,anyDT(r[c.ms]),anyDT(r[c.se]),true); });
         up.phInfo=Object.keys(up.ph).length+' PO·item terbaca'; } }
     catch(e){ up.err.ph='Sumber PH tidak terbaca ('+((e&&e.message)||e)+').'; if(prev&&prev.ph) up.ph=prev.ph; } }
   return up; }
-async function readAll(){ const d=await readSheet(); d.up=await readUpstream(D&&D.up).catch(()=>(D&&D.up)||null); return d; }
+async function readAll(){ const d=await readSheet(); d.up=await readUpstream(D&&D.up,(d.holidays||[]).map(h=>h.date)).catch(()=>(D&&D.up)||null); return d; }
 // Jalur supply per PO·item: aturan Alur_Proses (PO|Item > Item > Program) lalu default (Sugar Paper -> PH, lainnya -> Sheeter)
 function alurOf(q,alur){ const L=alur||[], po=q.po, it=q.item, pg=String(q.program||'').toLowerCase();
   let h=L.find(a=>a.key===po+'|'+it); if(h) return {src:h.src,by:'PO·item'}; h=L.find(a=>a.key===it); if(h) return {src:h.src,by:'item'};
   h=L.filter(a=>a.jenis!=='Item'&&!a.key.includes('|')&&pg.includes(a.key.toLowerCase())).sort((a,b)=>b.key.length-a.key.length)[0]; if(h) return {src:h.src,by:'program'};
-  return {src:/sugar\s*paper/.test(pg)?'PH':'Sheeter',by:'default'}; }
+  const T=(D&&D.up&&D.up.phT)||{}; return {src:T[po+'|'+it]||/sugar\s*paper/.test(pg)?'PH':'Sheeter',by:'default'}; }
 function upBuild(st){ const U=(D&&D.up)||{}, cfg=st.upCfg||UP_DEF, M={}, lead=(+cfg.phLead||0)*DAY;
   st.queue.forEach(q=>{ if(!(q.sisa>0)) return; const k=q.po+'|'+q.item, a=alurOf(q,st.alur), sh=(U.sh||{})[k], ph=(U.ph||{})[k];
     if(a.src==='Stok'){ M[k]={src:'Stok',by:a.by,s:null,e:null}; return; }
-    if(a.src==='PH'){ if(ph){ M[k]={src:'PH',by:a.by,s:ph.s,e:ph.e,sh}; return; }
+    if(a.src==='PH'){ if(ph){ M[k]={src:'PH',by:a.by,s:ph.s,e:ph.e,sh}; return; } if((U.phT||{})[k]){ M[k]={src:'PH',by:a.by,done:true,s:null,e:null}; return; }
       if(sh){ M[k]={src:'PH',by:a.by,est:true,s:sh.s+lead,e:sh.e+lead,sh}; return; } M[k]={src:'PH',by:a.by,miss:true,s:null,e:null}; return; }
     M[k]=sh?{src:'Sheeter',by:a.by,s:sh.s,e:sh.e,open:sh.open}:{src:'Sheeter',by:a.by,miss:true,s:null,e:null}; });
   return M; }
@@ -4531,7 +4554,7 @@ const APPLY={
         {repeatCell:{range:{sheetId:sid,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:1},cell:{userEnteredFormat:{textFormat:{bold:true,fontSize:13}}},fields:'userEnteredFormat.textFormat'}}); }
     IDS['Alur_Proses']=sid; const c=p.cfg||{}, now={date:Date.now()};
     reqs.push({updateCells:{range:{sheetId:sid,startRowIndex:0,endRowIndex:400,startColumnIndex:0,endColumnIndex:12},fields:'userEnteredValue'}});
-    const rows=[['Alur proses folding · supply terdekat'],['Diisi dari dashboard (menu Alur Proses). Sumber: Sheeter / PH / Stok. Kunci = nama program (cocok sebagian), kode item, atau PO|Item. Tanpa aturan: Sugar Paper → PH, lainnya → Sheeter.'],
+    const rows=[['Alur proses folding · supply terdekat'],['Diisi dari dashboard (menu Alur Proses). Sumber: Sheeter / PH / Stok. Kunci = nama program (cocok sebagian), kode item, atau PO|Item. Tanpa aturan: item dengan tissue di Master PH (atau Sugar Paper) → PH, lainnya → Sheeter. B3 kosong = Master PH.'],
       ['Sumber PH (link Sheet)',c.phId||'','Tab!rentang',c.phRange||'','Jeda (jam)',+c.jeda||0,'Target gap (hari)',+c.gap||0,'Estimasi PH (hari)',+c.phLead||0],
       ['Kunci','Jenis','Sumber','Catatan','Diubah','Oleh']].concat(p.alur.map(a=>[a.key,a.jenis||'Program',a.src,a.note||'',now,who||'-']));
     reqs.push(upd('Alur_Proses',1,1,rows),logReq('Jalur supply hulu',p.alur.length,p.alur.map(a=>a.key+'→'+a.src).join('; ').slice(0,400),who));
@@ -4986,7 +5009,7 @@ function renderAlur(){ if(!SIM||!$('alTbl')) return; AL_STALE=false; const ed=ca
   const cov=R=>{ const u=R.filter(r=>r.up&&r.up.s!=null).length, m=R.filter(r=>r.up&&r.up.miss).length, st=R.filter(r=>r.up&&r.up.src==='Stok').length, est=R.filter(r=>r.up&&r.up.est).length;
     return st===R.length?'<span class="mini">tanpa hulu</span>':`<b>${u}</b>/${R.length}${est?` <span class="pill warn" title="Jadwal PH belum tersambung: estimasi dari Sheeter">${est} estimasi</span>`:''}${m?` <span class="pill late" title="PO·item belum ada di jadwal hulu: folding tidak ditahan">${m} belum ada</span>`:''}`; };
   $('alTbl').innerHTML=`<thead><tr><th>Program</th><th class="r">Item</th><th class="r">PO·item aktif</th><th>Supply terdekat</th><th>Jadwal hulu terbaca</th><th>Rentang hulu</th><th>Folding</th></tr></thead><tbody>`+list.map(g=>{
-    const rule=A.find(a=>a.jenis!=='Item'&&a.key.toLowerCase()===g.pg.toLowerCase()), auto=alurOf({po:'',item:'',program:g.pg},A.filter(a=>a!==rule)).src, open=AL_OPEN.has(g.pg);
+    const rule=A.find(a=>a.jenis!=='Item'&&a.key.toLowerCase()===g.pg.toLowerCase()), auto=(()=>{ const c={}, AA=A.filter(a=>a!==rule); g.rows.forEach(r=>{ const k=alurOf(r.q,AA).src; c[k]=(c[k]||0)+1; }); const e=Object.entries(c).sort((x,y)=>y[1]-x[1]); return e.length>1?e.map(x=>x[0]).join('/'):e[0][0]; })(), open=AL_OPEN.has(g.pg);
     const fs=Math.min(...g.rows.map(r=>r.start)), fe=Math.max(...g.rows.map(r=>r.end));
     return `<tr class="al-p"><td><button type="button" class="gc-x" data-alx="${esc(g.pg)}" aria-expanded="${open}">${open?'▾':'▸'}</button> <b>${esc(g.pg)}</b></td><td class="r num">${Object.keys(g.items).length}</td><td class="r num">${g.rows.length}</td>
       <td><select data-alp="${esc(g.pg)}" ${ed?'':'disabled'} class="${rule?'chg':''}">${opt(rule&&rule.src,auto)}</select></td><td>${cov(g.rows)}</td><td class="num">${rng(g.rows)}</td><td class="num">${fDS(fs)} → ${fDS(fe)}</td></tr>`
@@ -5007,7 +5030,7 @@ if($('alSave')) $('alSave').onclick=async()=>{ const A=ST.alur||[], c=upCfg(), d
   if(!await ask('Simpan jalur supply ke Google Sheet?',`<p>Ditulis ke tab <b>Alur_Proses</b>${(D.up||{}).hasTab?'':' (tab baru dibuat)'}:</p><ul>${dif.map(x=>`<li>${x}</li>`).join('')||'<li>Tanpa perubahan isi</li>'}</ul>`)) return;
   submit('alur',{alur:A.map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:c},'Jalur supply hulu ('+A.length+' aturan)','Jalur supply tersimpan ke Alur_Proses.'); };
 if($('alReload')) $('alReload').onclick=async()=>{ if(!(ROLE==='owner'&&LIVE&&MCP)){ toast('Muat ulang jadwal hulu hanya dari sesi pemilik yang tersambung ke Google Sheet.',true); return; }
-  busy(true,'Membaca jadwal Sheeter / PH…'); try{ const prevCfg=D.up&&D.up.cfg; const u=await readUpstream(D.up); if(ST.upCfg&&(ST.upCfg.phId!==u.cfg.phId||ST.upCfg.phRange!==u.cfg.phRange)){ // uji sumber PH yang belum disimpan
+  busy(true,'Membaca jadwal Sheeter / PH…'); try{ const prevCfg=D.up&&D.up.cfg; const u=await readUpstream(D.up,(ST.holidays||[]).map(h=>h.date)); if(ST.upCfg&&(ST.upCfg.phId!==u.cfg.phId||ST.upCfg.phRange!==u.cfg.phRange)){ // uji sumber PH yang belum disimpan
       const tmp=Object.assign({},u); tmp.cfg=Object.assign({},u.cfg,{phId:ST.upCfg.phId,phRange:ST.upCfg.phRange}); const pid=sheetIdOf(tmp.cfg.phId); tmp.ph={}; tmp.err=Object.assign({},u.err); delete tmp.err.ph;
       if(pid){ try{ const g=await gridOf(pid,[tmp.cfg.phRange||'A1:Z2000']), rows=Object.values(g)[0]||[], cc=phCols(rows); if(!cc) tmp.err.ph='Kolom PO / Item / Mulai / Selesai tidak ditemukan di sumber PH.'; else { rows.slice(cc.hdr+1).forEach(r=>{ const po=poNorm(r[cc.po]), it=S_(r[cc.it]); if(po&&it) aggUp(tmp.ph,po+'|'+it,anyDT(r[cc.ms]),anyDT(r[cc.se]),true); }); tmp.phInfo=Object.keys(tmp.ph).length+' PO·item terbaca (belum disimpan)'; } }catch(e){ tmp.err.ph='Sumber PH tidak terbaca ('+((e&&e.message)||e)+').'; } }
       D.up=tmp; } else D.up=u; UPM_C.k=''; update(); toast('Jadwal hulu diperbarui.'); }catch(e){ toast('Gagal membaca jadwal hulu: '+((e&&e.message)||e),true); } busy(false); };
