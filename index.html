@@ -1655,6 +1655,116 @@ td.pos{color:var(--ok)}
 .dm-fbar .toolbar{display:flex;gap:8px;flex-wrap:wrap}.dm-fbar #dmF{width:auto;max-width:240px}.dm-fbar #dmQ{width:220px}
 @media (max-width:1440px){.dm-fbar{margin:0 12px 10px}}
 
+/* ===== STANDAR: baris tabel 1 baris ===== */
+:is(#poTbl,#slTbl,#dmTbl,#dmChk,#dmMut,#dmLog,#fcTbl,#tbaTbl,#tbaHist,#hgTbl,#rqTbl,#logTbl,#llTbl,#rkTbl,#qTbl,#kdTbl,#ruleTbl) td{white-space:nowrap!important;padding-top:6px!important;padding-bottom:6px!important;vertical-align:middle}
+:is(#poTbl,#slTbl,#dmTbl,#dmChk,#dmMut,#dmLog,#fcTbl,#tbaTbl,#tbaHist,#hgTbl,#rqTbl,#logTbl,#llTbl,#kdTbl) td>:is(div,.src,.mini):not(.q-it):not(.qno):not(.ovr):not(.rq-n){display:inline!important;margin:0 0 0 6px!important;font-size:11.5px}
+:is(#poTbl,#slTbl,#dmTbl,#fcTbl,#tbaTbl,#hgTbl,#logTbl,#kdTbl) td>:is(div,.src,.mini):not(.q-it):not(.qno):not(.ovr):first-child{margin-left:0!important}
+main .tw .pill,main .tw .vpill{white-space:nowrap!important}
+#rqTbl td .rq-n{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+/* Antrean 1 baris */
+#qTbl .q-1{display:flex;align-items:center;gap:6px;white-space:nowrap;flex-wrap:nowrap!important;min-width:0}
+#qTbl .q-1 .q-pg{display:block!important;flex:0 1 auto;max-width:clamp(150px,calc(100vw - 1180px),420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink-3)}
+#qTbl .q-1 b{font-size:13px}
+#qTbl td.q1t{white-space:nowrap;font-size:12px}
+#qTbl td.q1s{white-space:nowrap}
+#qTbl .q-tg{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);vertical-align:middle}
+#qTbl .q-tg.sq-jump{background:color-mix(in srgb,#7c3aed 14%,var(--surface));color:#7c3aed}
+#qTbl .q-tg.sq-gap,#qTbl .q-tg.warn{background:var(--warn-soft);color:var(--warn)}
+#qTbl .q-tg.part{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+#qTbl .q-more{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--ink-3);cursor:help;vertical-align:middle}
+#qTbl td,#qTbl th{padding-left:7px!important;padding-right:7px!important}
+#qTbl td.ord{min-width:0!important}
+#qTbl th:last-child{min-width:0!important}
+/* tanpa scroll vertikal di tabel utama */
+.tw:has(>#qTbl),.tw:has(>#poTbl),.tw:has(>#rkTbl),.tw:has(>#rmTbl),.tw:has(>#dmTbl),.tw:has(>#tbaTbl),.tw:has(>#slTbl){max-height:none!important;overflow:visible!important}
+/* PO & Status: customer hanya di tooltip di layar sempit */
+@media (max-width:1440px){#poTbl td.ord>.c{display:none!important}}
+#qTbl .q-1 .q-pg{width:auto!important;min-width:0!important}
+#qTbl .qno{display:flex!important;flex-direction:row!important;align-items:center;gap:3px;flex-wrap:nowrap}
+#qTbl .qmv{display:inline-flex!important;flex-direction:row!important;gap:2px}
+#qTbl .qmv .mv{width:20px;height:20px;padding:0;font-size:9px;line-height:1}
+#qTbl td select,#qTbl td input{height:28px;padding-top:2px!important;padding-bottom:2px!important}
+#qTbl td.c-ed select{max-width:130px}
+#qTbl col.c-pola{width:140px!important}
+#qTbl col.c-time,#qTbl col.c-st,#qTbl col.c-no,#qTbl col.c-ovr,#qTbl col.c-pola,#qTbl col.c-sisa,#qTbl col.c-dur,#qTbl col.c-sw,#qTbl col.c-gap{width:auto!important}
+#qTbl .q-1 .q-pg{max-width:clamp(140px,calc(100vw - 1260px),420px)}
+#qTbl .q-tg{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qTbl .ovr input{width:40px!important;padding-left:4px!important;padding-right:4px!important}
+@media (max-width:1440px){#qTbl .qmv{display:none!important}#qTbl td,#qTbl th{padding-left:6px!important;padding-right:6px!important}#qTbl .q-tg{max-width:110px}#qTbl td.c-ed select{max-width:100px}}
+#qTbl .q-1 .q-pg{max-width:clamp(140px,calc(100vw - 1420px),420px)!important}
+#qTbl .qm-n{display:none}
+@media (max-width:1440px){#qTbl .q-tg,#qTbl .qm-w{display:none!important}#qTbl .qm-n{display:inline-block}#qTbl .q-1 .q-pg{max-width:120px!important}}
+#qTbl td:last-child{min-width:0!important}
+@media (max-width:1440px){#qTbl .q-po{max-width:58px;overflow:hidden;direction:rtl;text-overflow:clip;white-space:nowrap;display:inline-block;vertical-align:middle}#qTbl td.q1t{font-size:11.5px;letter-spacing:-.01em}}
+#qTbl .q-1 .q-pg{max-width:clamp(140px,calc(100vw - 1500px),420px)!important}
+@media (max-width:1440px){#qTbl .q-1 .q-pg{max-width:120px!important}}
+@media (min-width:1441px) and (max-width:1800px){#qTbl .q-tg{max-width:118px}#qTbl td,#qTbl th{padding-left:6px!important;padding-right:6px!important}}
+@media (max-width:1600px){#qTbl .q-tg,#qTbl .qm-w{display:none!important}#qTbl .qm-n{display:inline-block!important}#qTbl .qmv{display:none!important}}
+@media (min-width:1441px) and (max-width:1600px){#qTbl .q-1 .q-pg{max-width:150px!important}}
+#slTbl .sl-mc{display:inline!important;margin-left:8px}
+#dmTbl .q-it{display:inline-flex!important;vertical-align:middle}
+#dmTbl td.ord .q-pg{display:inline-block!important;width:auto!important;min-width:0!important;max-width:clamp(120px,calc(100vw - 1440px),360px);vertical-align:middle;margin-left:8px!important}
+@media (max-width:1440px){:is(#poTbl) td.ord>div.c{display:none!important}}
+#rqTbl td{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+#hgTbl td .mini{display:inline-block!important;max-width:160px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media (max-width:1440px){#hgTbl td .mini{max-width:110px}}
+@media (max-width:1440px){#poTbl th:last-child{min-width:150px!important}}
+table#hgTbl td>div.mini:not(.q-it):not(.qno):not(.ovr):not(.rq-n){display:inline-block!important;max-width:150px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media (max-width:1440px){table#hgTbl td>div.mini:not(.q-it):not(.qno):not(.ovr):not(.rq-n){max-width:90px}}
+#dmTbl .pill{max-width:260px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+@media (max-width:1440px){#dmTbl td.ord .q-pg{display:none!important}#dmTbl .pill{max-width:170px}}
+@media (max-width:1440px){#dmTbl .q-po{max-width:58px;overflow:hidden;direction:rtl;white-space:nowrap;display:inline-block;vertical-align:middle}#dmTbl .btn{padding:3px 7px!important}}
+@media (max-width:1440px){
+ #rkTbl td.rk-act{white-space:nowrap!important;max-width:none!important;width:auto!important;line-height:1}
+ #rkTbl td:last-child>div,#rkTbl td:nth-child(13) .rk-act{display:flex!important;gap:1px}
+ #rkTbl .rk-act .rk-b{width:22px;height:22px;margin:0}
+ #rkTbl td.rk-prog{min-width:80px!important}#rkTbl td.rk-note{min-width:70px!important}
+ #dmTbl .pill{max-width:135px}
+}
+.tw:has(>#qTbl),.tw:has(>#poTbl),.tw:has(>#rkTbl),.tw:has(>#rmTbl),.tw:has(>#dmTbl),.tw:has(>#tbaTbl),.tw:has(>#slTbl){overflow:auto!important;max-height:none!important}
+#dmTbl td:nth-child(7) .pill{max-width:230px}
+@media (max-width:1440px){#dmTbl td:nth-child(7) .pill{max-width:135px}}
+
+/* ===== Pencarian global (standar) ===== */
+.gs-g{display:flex;align-items:center;gap:7px;padding:9px 10px 5px!important}
+.gs-g i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.gs-g em{font-style:normal;margin-left:auto;font-weight:700;color:var(--ink-3);background:var(--surface-2);border-radius:999px;padding:0 7px;font-size:10.5px}
+.gs-g.sep{border-top:1px dashed var(--line);margin-top:6px}
+.gs-i{display:flex!important;align-items:center;gap:10px!important;border-radius:8px;padding:7px 10px 7px 9px!important;box-shadow:inset 3px 0 0 var(--gc,#8a94a6)}
+.gs-i.gs-item{background:color-mix(in srgb,var(--gc) 6%,transparent)}
+.gs-i:hover,.gs-i.on{background:color-mix(in srgb,var(--gc,#8a94a6) 14%,var(--surface))!important}
+.gs-ic{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 10px var(--f-body);color:#fff;background:var(--gc,#8a94a6);letter-spacing:.02em}
+.gs-menu .gs-ic{font-size:16px}
+.gs-tx{flex:1;min-width:0;display:grid;gap:1px}
+.gs-tx b{font-family:var(--f-mono,monospace);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-t2{font-family:var(--f-body);font-weight:600;color:var(--ink-2)}
+.gs-tx small{grid-column:auto!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-tx .gs-sub{color:var(--accent)!important;font-weight:600}
+.gs-i>.pill,.gs-i>.ln-p{flex:none}
+.gs-i mark{background:#fde047!important;color:#111!important;border-radius:2px;padding:0 1px}
+.ln-p{display:inline-block;font:800 10.5px var(--f-body);letter-spacing:.04em;padding:2px 8px;border-radius:999px;color:var(--lc);background:color-mix(in srgb,var(--lc) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--lc) 35%,transparent)}
+#gsList{max-height:min(560px,70vh);overflow:auto}
+/* Pop-up intisari */
+.is-m{width:min(1100px,96vw)!important;max-width:1100px!important}
+.is-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
+.is-kpi>div{border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;display:grid;gap:2px;background:var(--surface);box-shadow:inset 0 3px 0 var(--line);min-width:0}
+.is-kpi>div.ok{box-shadow:inset 0 3px 0 var(--ok)}.is-kpi>div.warn{box-shadow:inset 0 3px 0 var(--warn)}.is-kpi>div.bad{box-shadow:inset 0 3px 0 var(--late)}
+.is-kpi span{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.is-kpi b{font-family:var(--f-display);font-size:20px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is-kpi b em{font-style:normal;font-size:12px;color:var(--ink-3);margin-left:4px;font-weight:600}
+.is-kpi b .pill{font-size:12px;vertical-align:3px}
+.is-kpi small{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is-sum{background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.is-sum h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.is-sum ul{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13px;line-height:1.5}
+.is-sum li.warn{color:var(--warn)}.is-sum li.warn::marker{color:var(--warn)}
+#isTbl td{white-space:nowrap;padding-top:6px;padding-bottom:6px}#isTbl tr.is-done td{opacity:.5}
+#isTbl td:first-child{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+.is-tg{margin-left:6px;font-size:11px;font-weight:600;color:var(--warn)}
+#isAct{margin-top:12px}
+@media (max-width:900px){.is-kpi{grid-template-columns:1fr 1fr}}
+.is-kpi{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+
 </style>
 </head>
 <body>
@@ -1970,6 +2080,13 @@ td.pos{color:var(--ok)}
   <div class="mini" id="leInfo" style="margin-top:8px"></div>
   <div class="row"><button type="button" class="btn sm le-del" id="leDel">Hapus input ini</button><span style="flex:1"></span><button type="button" class="btn sec" id="leNo">Batal</button><button type="button" class="btn pri" id="leYes">Simpan perubahan</button></div>
 </div></div>
+<div class="dlg" id="isDlg" hidden><div class="dlg-b is-m" role="dialog" aria-modal="true" aria-labelledby="isT">
+  <div class="oi-mh"><div><h3 id="isT"></h3><div class="mini" id="isSub"></div></div><button type="button" class="mv" id="isX" aria-label="Tutup">×</button></div>
+  <div class="is-kpi" id="isKpi"></div>
+  <div class="is-sum"><h4>Intisari</h4><ul id="isList"></ul></div>
+  <div class="oi-tw"><table id="isTbl"></table></div>
+  <div class="row" id="isAct"></div>
+</div></div>
 <div class="dlg" id="poDlg" hidden><div class="dlg-b po-m" role="dialog" aria-modal="true" aria-labelledby="pdT">
   <div class="oi-mh"><div><h3 id="pdT"></h3><div class="mini" id="pdSub"></div></div><button type="button" class="mv" id="pdX" aria-label="Tutup">×</button></div>
   <div id="pdHead" class="pd-head"></div>
@@ -2178,6 +2295,7 @@ const HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'], BLN=['Jan','Feb','Mar','
 const p2=n=>String(n).padStart(2,'0');
 const fDT=t=>{ if(t==null) return '–'; const d=new Date(t); return `${HARI[d.getDay()]} ${d.getDate()} ${BLN[d.getMonth()]} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fD=t=>{ if(t==null) return '–'; const d=new Date(t); return `${d.getDate()} ${BLN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`; };
+const fDS=t=>{ if(t==null) return '–'; const d=new Date(t); return `${String(d.getDate()).padStart(2,'0')}-${BLN[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 const fH=h=>{ const m=Math.round(Math.abs(h)*60); return (h<0?'−':'')+(m>=60?Math.floor(m/60)+' j ':'')+(m%60)+' m'; };
 const fRp=v=>Math.abs(v)>=1e9?'Rp '+(v/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' M':Math.abs(v)>=1e6?'Rp '+(v/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':'Rp '+nf.format(Math.round(v||0));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2233,7 +2351,7 @@ function poSummary(rows,P){
       const rk=bl.length?'Tertahan kendala':gapK==null?'Aman':gapK<0?'Terlambat':gapK<P.mepet?'Mepet':'Aman';
       risk=RISK_RANK[rk]>RISK_RANK[riskTL]?rk:riskTL;
       kd={n:kdi.length,items:kdi,blocked:bl.length,kat:[...new Set(kdi.map(x=>x.kat))],eta:kdi.some(x=>x.eta)?Math.max(...kdi.filter(x=>x.eta).map(x=>x.eta)):null,nc:kdi.some(x=>x.nc),gapK,byKd:risk!==riskTL}; }
-    const fi=rs.map(fgInfo), dummy=fi.reduce((a,x)=>a+x.dummy,0), dummyV=rs.reduce((a,r,i)=>a+fi[i].dummy*(r.harga||0),0), fgP=fi.reduce((a,x)=>a+(x.known?x.fg:x.out),0);
+    const fi=rs.map(r=>fgInfo(r)), dummy=fi.reduce((a,x)=>a+x.dummy,0), dummyV=rs.reduce((a,r,i)=>a+fi[i].dummy*(r.harga||0),0), fgP=fi.reduce((a,x)=>a+(x.known?x.fg:x.out),0);
     return {po,cust:rs[0].cust,sw,items:rs.length,qty,out,sisa,nilai,end,gap,status,risk,riskTL,kd,dummy,dummyV,fgP,prog:qty?Math.min(out/qty,1):0};
   }).filter(Boolean);
 }
@@ -2594,11 +2712,12 @@ function renderQueue(){
     const ch=k=>String(q[k]??'')!==String(o[k]??'')?'chg':''; const be=bEnd[q.po+'|'+q.item]; const d=be!=null?(r.end-be)/HOUR:0;
     const hdr=(k===0||SIM.rows[VIS[k-1]].q.lini!==q.lini)?laneHdr(q.lini,ed):''; LN[q.lini]=(LN[q.lini]||0)+1;
     return hdr+`<tr class="qrow ${q.sisa<=0?'off':''} ${SEQ[i]?'seq-'+SEQ[i].k:''}" data-qd="${i}" data-ln="${esc(q.lini)}" tabindex="0" title="Klik untuk rincian order & kapasitas"><td><div class="qno">${ed?`<span class="qgrip" data-grip="${i}" title="Seret untuk memindah urutan" aria-label="Seret">⋮⋮</span>`:''}<span class="num ${oi!==i?'dlt up':''}">${LN[q.lini]}</span>${ed?`<span class="qmv"><button class="mv" data-up="${i}" data-to="${k>0&&SIM.rows[VIS[k-1]].q.lini===q.lini?VIS[k-1]:''}" ${!(k>0&&SIM.rows[VIS[k-1]].q.lini===q.lini)?'disabled':''} aria-label="Naik">▲</button><button class="mv" data-dn="${i}" data-to="${k<VIS.length-1&&SIM.rows[VIS[k+1]].q.lini===q.lini?VIS[k+1]:''}" ${!(k<VIS.length-1&&SIM.rows[VIS[k+1]].q.lini===q.lini)?'disabled':''} aria-label="Turun">▼</button></span>`:''}</div></td>
-    <td class="ord" title="${esc(q.item+' · PO '+q.po+' · '+(q.program||'')+(q.cust?' · '+q.cust:''))}"><div class="q-it"><b class="num">${esc(q.item)}</b><span class="q-po">${esc(q.po)}</span>${q.lini==='INLINE'&&matW(D.masterMap[q.item])?`<span class="lane-t">${esc(matW(D.masterMap[q.item]))}</span>`:''}</div><div class="q-pg">${esc((q.program||'').replace(/^D53\s*/,''))}${q.cust?' · '+esc(q.cust):''}</div></td><td class="r num">${nf.format(q.sisa)}<div class="src">${(()=>{ const rr=D.recap.find(x=>x.po===q.po&&x.item===q.item); return rr&&rr.nilai?fRp(rr.nilai):'–'; })()}</div></td>
+    <td class="ord" title="${esc(q.item+' · PO '+q.po+' · '+(q.program||'')+(q.cust?' · '+q.cust:''))}"><div class="q-it q-1"><span class="q-po">${esc(q.po)}</span><b class="num">${esc(q.item.slice(-4))}</b><span class="q-pg">· ${esc((q.program||'').replace(/^D53\s*/,''))}</span>${q.lini==='INLINE'&&matW(D.masterMap[q.item])?`<span class="lane-t">${esc(matW(D.masterMap[q.item]))}</span>`:''}</div></td><td class="r num" title="${(()=>{ const rr=D.recap.find(x=>x.po===q.po&&x.item===q.item); return rr&&rr.nilai?'Nilai sisa '+fRp(rr.nilai):''; })()}">${nf.format(q.sisa)}</td>
     ${ed?`<td class="c-ed"><select class="${ch('pola')}" data-q="${i}" data-k="pola">${polaOpts(q.pola,'(ikut)')}</select></td>
     <td class="c-ed"><div class="ovr"><input type="number" class="${ch('mp')}" data-q="${i}" data-k="mp" value="${q.mp??''}" placeholder="${r.mp}" title="MP (orang)" aria-label="MP"><input type="number" class="${ch('eff')}" data-q="${i}" data-k="eff" value="${q.eff==null?'':Math.round(q.eff*100)}" placeholder="${Math.round(r.eff*100)}" title="Efisiensi %" aria-label="Efisiensi %"><input type="number" step="0.1" class="${ch('setup')}" data-q="${i}" data-k="setup" value="${q.setup??''}" placeholder="${r.setup||0}" title="Setup (jam)" aria-label="Setup jam"></div></td>`:''}
-    <td class="r num">${nf1.format(r.dur)} j</td><td class="num qt qt4 ${SEQ[i]?'sq-'+SEQ[i].k:''}"><span class="q-s">${SEQ[i]?(SEQ[i].k==='jump'?'⤴ ':SEQ[i].k==='gap'?'⏸ ':'↷ '):''}${fDT(r.start)}</span><span class="q-e">→ ${fDT(r.end)}</span></td>
-    <td class="num" style="font-size:11.5px">${r.sw?fD(r.sw):'–'}</td><td class="r num q-gap">${r.gap==null?'–':nf1.format(r.gap)}</td>${(()=>{ const sq=SEQ[i]?`${SEQ[i].k==='jump'?'⤴':SEQ[i].k==='gap'?'⏸':'↷'} ${SEQ[i].txt}`:'', why=r.part?`supply sebagian: ${nf.format(r.part.qty)} pack jalan s.d. ${fDT(r.part.endA)} · sisa ${nf.format(r.part.rest)} mulai ${fDT(r.part.startB)}`:r.waitMat&&!(SEQ[i]&&SEQ[i].k==='gap')?`material siap ${fDT(r.ready)}`:''; const tt=[r.status,r.src,sq,why].filter(Boolean).join('\n'); return `<td class="q-stc ${SEQ[i]?'sq-'+SEQ[i].k:''}" title="${esc(tt)}"><div class="q-l1">${pill(r.status)}<span class="src">${esc(r.src)}</span></div>${sq||why?`<div class="q-l2">${sq?`<span class="q-sq">${esc(sq)}</span>`:''}${why?`<span class="why ${r.part?'part':'warn'}">${sq?' · ':''}${esc(why)}</span>`:''}</div>`:''}</td>`; })()}</tr>`; }).join('')+'</tbody>';
+    <td class="r num">${nf1.format(r.dur)} j</td><td class="num qt q1t ${SEQ[i]?'sq-'+SEQ[i].k:''}" title="${esc('Mulai '+fDT(r.start)+'\nSelesai '+fDT(r.end))}">${fDS(r.start)} → ${new Date(r.start).toDateString()===new Date(r.end).toDateString()?fDS(r.end).slice(-5):fDS(r.end)}</td>
+    <td class="num" style="font-size:11.5px" title="${r.sw?'SW '+fD(r.sw):''}">${r.sw?fDS(r.sw).slice(0,6):'–'}</td><td class="r num q-gap">${r.gap==null?'–':nf1.format(r.gap)}</td>${(()=>{ const sq=SEQ[i]?`${SEQ[i].k==='jump'?'⤴':SEQ[i].k==='gap'?'⏸':'↷'} ${SEQ[i].txt}`:'', why=r.part?`supply sebagian: ${nf.format(r.part.qty)} pack jalan s.d. ${fDT(r.part.endA)} · sisa ${nf.format(r.part.rest)} mulai ${fDT(r.part.startB)}`:r.waitMat&&!(SEQ[i]&&SEQ[i].k==='gap')?`material siap ${fDT(r.ready)}`:''; const tt=[r.status,r.src,sq,why].filter(Boolean).join('\n'), top=SEQ[i]?{c:'sq-'+SEQ[i].k,t:(SEQ[i].k==='jump'?'⤴ mendahului':SEQ[i].k==='gap'?(r.waitMat?'⏸ menunggu material':'⏸ lini menganggur'):'↷ setelah ditunda')}:r.part?{c:'part',t:'◐ supply sebagian'}:r.waitMat?{c:'warn',t:'⏳ material '+fDS(r.ready).slice(0,6)}:null, rest=[r.src,sq,why].filter(Boolean).filter(x=>!(top&&(x===sq||x===why)&&x.length&&top.t&&(SEQ[i]?x===sq:x===why)));
+      return `<td class="q-stc q1s" title="${esc(tt)}">${pill(r.status)}${top?`<span class="q-tg ${top.c}">${esc(top.t)}</span>`:''}${rest.length?`<span class="q-more qm-w" title="${esc(rest.join('\n'))}">+${rest.length}</span>`:''}${rest.length+(top?1:0)?`<span class="q-more qm-n" title="${esc((top?[top.t]:[]).concat(rest).join('\n'))}">+${rest.length+(top?1:0)}</span>`:''}</td>`; })()}</tr>`; }).join('')+'</tbody>';
   $('qTbl').querySelectorAll('[data-q]').forEach(el=>el.onchange=()=>{ const q=ST.queue[+el.dataset.q], k=el.dataset.k;
     if(k==='pola') q.pola=el.value; else if(k==='eff') q.eff=el.value===''?null:(+el.value)/100; else q[k]=el.value===''?null:+el.value; update(); qDirty(); });
   $('qTbl').querySelectorAll('tr[data-qd]').forEach(tr=>{ const go=e=>{ if(e.target.closest('input,select,button,a')) return; if(e.type==='keydown'&&e.key!=='Enter') return; openQD(+tr.dataset.qd); }; tr.onclick=go; tr.onkeydown=go; });
@@ -2636,7 +2755,7 @@ function renderPO(){
   $('poTbl').innerHTML=`<thead><tr><th>PO</th><th>SW</th><th class="r">Item</th><th class="r">Qty</th><th class="r">Sisa</th><th class="r" title="Sudah dilipat tetapi belum FG asli (packaging dummy / MC)">Dummy</th><th>Progress</th><th>Status</th><th>Rencana selesai</th><th class="r">Gap (hari)</th><th class="r">Nilai sisa</th><th>Risiko</th></tr></thead><tbody>`+
   list.map(p=>{ const b=bMap[p.po]; const moved=b&&b.risk!==p.risk;
     return `<tr data-po="${esc(p.po)}" class="${pend.has(p.po)?'le-pend':''}" style="cursor:pointer" title="Klik untuk detail"><td class="ord"><b>${esc(p.po)}</b><div class="c po">${esc(p.cust)}${qs.length&&!(p.po+" "+p.cust).toLowerCase().includes(qs[0])?` · <span class="qhl">${D.recap.filter(r=>r.po===p.po&&qs.some(w=>(r.item+" "+r.program).toLowerCase().includes(w))).map(r=>esc(r.item)).slice(0,3).join(", ")}</span>`:""}${pend.has(p.po)?' · <span class="pill warn">perubahan menunggu sinkron</span>':''}</div></td><td class="num">${fD(p.sw)}</td><td class="r num">${p.items}</td><td class="r num">${nf.format(p.qty)}</td><td class="r num">${nf.format(p.sisa)}</td>
-    <td class="r num">${p.dummy>0?`<span class="dm-n" title="${nf.format(p.dummy)} pack dummy · ${fRp(p.dummyV)}">${nf.format(p.dummy)}</span>`:'<span class="mini">–</span>'}</td><td title="Lipat ${Math.round(p.prog*100)}% · FG asli ${p.qty?Math.round(p.fgP/p.qty*100):0}%${p.dummy>0?' · dummy '+Math.round(p.dummy/p.qty*100)+'%':''}"><span class="pbar"><i style="width:${p.qty?Math.min(100,p.fgP/p.qty*100):0}%"></i>${p.dummy>0?`<i class="dm" style="width:${Math.min(100,p.dummy/p.qty*100)}%"></i>`:''}</span><span class="num" style="font-size:12px">${Math.round(p.prog*100)}%</span></td><td>${pill(p.status)}</td><td class="num" style="font-size:12px">${p.end?fDT(p.end):'–'}</td>
+    <td class="r num">${p.dummy>0?`<span class="dm-n" title="${nf.format(p.dummy)} pack dummy · ${fRp(p.dummyV)}">${nf.format(p.dummy)}</span>`:'<span class="mini">–</span>'}</td><td title="Lipat ${Math.round(p.prog*100)}% · FG asli ${p.qty?Math.round(p.fgP/p.qty*100):0}%${p.dummy>0?' · dummy '+Math.round(p.dummy/p.qty*100)+'%':''}"><span class="pbar"><i style="width:${p.qty?Math.min(100,p.fgP/p.qty*100):0}%"></i>${p.dummy>0?`<i class="dm" style="width:${Math.min(100,p.dummy/p.qty*100)}%"></i>`:''}</span><span class="num" style="font-size:12px">${Math.round(p.prog*100)}%</span></td><td>${pill(p.status)}</td><td class="num" style="font-size:12px" title="${p.end?esc(fDT(p.end)):''}">${p.end?fDS(p.end):'–'}</td>
     <td class="r num">${p.gap==null?'–':nf1.format(p.gap)}${p.kd&&p.kd.gapK!=null&&p.kd.byKd&&!p.kd.blocked?`<div class="src neg">kendala ${nf1.format(p.kd.gapK)}</div>`:''}</td><td class="r num">${fRp(p.nilai)}</td><td>${pill(p.risk)}${kdNote(p)}${moved?`<div class="src">Sheet: ${esc(b.risk)}</div>`:''}</td></tr>`; }).join('')+'</tbody>';
   $('poTbl').querySelectorAll('tr[data-po]').forEach(tr=>tr.onclick=()=>openPD(tr.dataset.po));
 }
@@ -3433,7 +3552,7 @@ function renderDummy(){
     <div><span>FG asli dari output folding</span><b>${lip?Math.round(fgq/lip*100):0}<em>%</em></b><small>${nf.format(fgq)} dari ${nf.format(lip)} pack dilipat</small></div>
     <div><span>Data FG ERP s.d.</span><b style="font-size:20px">${D.fgDate?fD(parseDT(D.fgDate)):'–'}</b><small>${pkAfter.length?`+ ${pkAfter.length} packing dicatat sesudahnya`:'belum ada packing sesudahnya'}${chk.length?` · <span class="neg">${chk.length} selisih</span>`:''}</small></div>`;
   $('dmTbl').innerHTML=`<thead><tr><th>PO · Item</th><th>SW</th><th class="r">Dilipat</th><th class="r">FG asli</th><th class="r">Dummy</th><th class="r">Nilai dummy</th><th>Packaging asli</th><th class="r">Sisa lipat</th>${ed?'<th></th>':''}</tr></thead><tbody>`+(list.length?list.map(x=>{ const r=x.r, mc=r.cp?Math.round(x.dummy/r.cp):null;
-    return `<tr><td class="ord"><div class="q-it"><b class="num">${esc(r.item)}</b><span class="q-po">${esc(r.po)}</span></div><div class="q-pg" title="${esc(r.program)}">${esc((r.program||'').replace(/^D53\s*/,''))}</div></td><td class="num">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r num">${nf.format(x.out)}</td><td class="r num">${nf.format(x.fg)}${x.pk?`<div class="src">+${nf.format(x.pk)} packing</div>`:''}</td><td class="r num"><b class="dm-n">${nf.format(x.dummy)}</b>${mc!=null?`<div class="src">${nf.format(mc)} MC</div>`:''}</td><td class="r num">${fRp(x.dummy*(r.harga||0))}</td><td><span class="pill ${x.st.c}">${x.st.t}</span></td><td class="r num">${r.sisa>0?nf.format(r.sisa):'<span class="mini">selesai</span>'}</td>${ed?`<td><button type="button" class="btn sm" data-dmpk="${esc(r.po)}|${esc(r.item)}">Catat packing</button></td>`:''}</tr>`; }).join(''):`<tr><td colspan="${ed?9:8}" class="mini" style="padding:18px">${dm.length?'Tidak ada yang cocok dengan saringan.':'Tidak ada dummy: semua output folding sudah FG asli.'}</td></tr>`)+'</tbody>'+(list.length?`<tfoot><tr><td colspan="2"><b>Total</b></td><td class="r num">${nf.format(list.reduce((a,x)=>a+x.out,0))}</td><td class="r num">${nf.format(list.reduce((a,x)=>a+x.fg,0))}</td><td class="r num"><b>${nf.format(list.reduce((a,x)=>a+x.dummy,0))}</b></td><td class="r num">${fRp(list.reduce((a,x)=>a+x.dummy*(x.r.harga||0),0))}</td><td colspan="${ed?3:2}"></td></tr></tfoot>`:'');
+    return `<tr><td class="ord"><div class="q-it" title="${esc(r.item+' · PO '+r.po+' · '+(r.program||''))}"><span class="q-po">${esc(r.po)}</span><b class="num">${esc(r.item.slice(-4))}</b></div><div class="q-pg" title="${esc(r.program)}">${esc((r.program||'').replace(/^D53\s*/,''))}</div></td><td class="num">${r.sw?fD(parseDT(r.sw)):'–'}</td><td class="r num">${nf.format(x.out)}</td><td class="r num">${nf.format(x.fg)}${x.pk?`<div class="src">+${nf.format(x.pk)} packing</div>`:''}</td><td class="r num"><b class="dm-n">${nf.format(x.dummy)}</b>${mc!=null?`<div class="src">${nf.format(mc)} MC</div>`:''}</td><td class="r num">${fRp(x.dummy*(r.harga||0))}</td><td><span class="pill ${x.st.c}" title="${x.st.t.replace(/"/g,'')}">${x.st.t}</span></td><td class="r num">${r.sisa>0?nf.format(r.sisa):'<span class="mini">selesai</span>'}</td>${ed?`<td><button type="button" class="btn sm" data-dmpk="${esc(r.po)}|${esc(r.item)}" title="Catat packing dummy → FG asli">+ Packing</button></td>`:''}</tr>`; }).join(''):`<tr><td colspan="${ed?9:8}" class="mini" style="padding:18px">${dm.length?'Tidak ada yang cocok dengan saringan.':'Tidak ada dummy: semua output folding sudah FG asli.'}</td></tr>`)+'</tbody>'+(list.length?`<tfoot><tr><td colspan="2"><b>Total</b></td><td class="r num">${nf.format(list.reduce((a,x)=>a+x.out,0))}</td><td class="r num">${nf.format(list.reduce((a,x)=>a+x.fg,0))}</td><td class="r num"><b>${nf.format(list.reduce((a,x)=>a+x.dummy,0))}</b></td><td class="r num">${fRp(list.reduce((a,x)=>a+x.dummy*(x.r.harga||0),0))}</td><td colspan="${ed?3:2}"></td></tr></tfoot>`:'');
   $('dmChkH').hidden=$('dmChkW').hidden=!chk.length;
   $('dmChk').innerHTML=chk.length?`<thead><tr><th>PO · Item</th><th class="r">Output folding</th><th class="r">FG di ERP</th><th class="r">Selisih</th><th>Kemungkinan</th></tr></thead><tbody>`+chk.map(x=>{ const sib=all.filter(y=>y.r.item===x.r.item&&y.r.po!==x.r.po&&y.dummy>0); return `<tr><td class="ord"><div class="q-it"><b class="num">${esc(x.r.item)}</b><span class="q-po">${esc(x.r.po)}</span></div></td><td class="r num">${nf.format(x.out)}</td><td class="r num">${nf.format(x.fgRaw)}</td><td class="r num neg">+${nf.format(x.over)}</td><td class="mini">${sib.length?`output mungkin masuk PO ${sib.map(y=>esc(y.r.po)+' ('+nf.format(y.dummy)+' dummy)').join(', ')}`:'output belum diinput atau FG dicatat ke PO ini di ERP'}</td></tr>`; }).join('')+'</tbody>':'';
   const lg=(D.packs||[]).slice().sort((a,b)=>String(b.tgl).localeCompare(String(a.tgl))||b.row-a.row).slice(0,80);
@@ -4486,30 +4605,95 @@ showSec((location.hash||'').slice(1)||'ringkasan',true);
 addEventListener('scroll',()=>document.body.classList.toggle('scrolled',scrollY>4),{passive:true});
 $('llDet').addEventListener('toggle',()=>{ if($('llDet').open&&SIM) renderCap(); });
 /* ======================= PENCARIAN GLOBAL ======================= */
+/* ======================= PENCARIAN GLOBAL + INTISARI ======================= */
+const LANE_C={'GC TISSUE':'#2557e6','GC NON TISSUE':'#0f9a8a','INLINE':'#7c3aed'}, LANE_S={'GC TISSUE':'TIS','GC NON TISSUE':'NT','INLINE':'INL'};
+const RISK_P={Aman:['ok','AMAN'],Mepet:['warn','MEPET'],Terlambat:['late','TELAT'],'Tertahan kendala':['late','TERTAHAN'],Selesai:['ok','SELESAI'],'Belum dijadwalkan':['na','BELUM JADWAL']};
+const rPill=k=>{ const x=RISK_P[k]||['na',k||'–']; return `<span class="pill ${x[0]}">${esc(x[1])}</span>`; };
+function isClose(){ $('isDlg').hidden=true; }
+function isOpenPO(po){ if(!D||!SIM) return; const rs=D.recap.filter(r=>r.po===po&&!isTamp(r)); if(!rs.length){ openPD(po); return; }
+  const p=poSummary(SIM.rows,ST.params).find(x=>x.po===po)||{}, sim={}; SIM.rows.forEach(r=>sim[r.q.po+'|'+r.q.item]=r); const now=Date.now(), info=(D.poInfo||{})[po]||{};
+  const open=rs.filter(r=>r.sisa>0), sr=open.map(r=>sim[r.po+'|'+r.item]).filter(Boolean), lanes=[...new Set(sr.map(r=>r.q.lini))], nxt=sr.filter(r=>r.start>now).sort((a,b)=>a.start-b.start)[0];
+  const sw=p.sw||parseDT(rs[0].sw), gap=p.gap, progs=[...new Set(rs.map(r=>(r.program||'').replace(/^D53\s*/,'')))];
+  $('isT').textContent='PO '+po; $('isSub').textContent=`${rs[0].cust} · ${progs.slice(0,2).join(', ')}${progs.length>2?' +'+(progs.length-2):''} · SW ${sw?fD(sw):'–'} · ${rs.length} baris`;
+  const K=(l,v,sm,c)=>`<div class="${c||''}"><span>${l}</span><b>${v}</b><small>${sm}</small></div>`;
+  $('isKpi').innerHTML=K('Status terburuk',rPill(p.risk),esc(p.status||''),p.risk==='Terlambat'||p.risk==='Tertahan kendala'?'bad':p.risk==='Mepet'?'warn':'ok')
+    +K('Progress',Math.round((p.prog||0)*100)+'%',`FG asli ${p.qty?Math.round(p.fgP/p.qty*100):0}%${p.dummy?` · dummy ${nf.format(p.dummy)}`:''}`)
+    +K('Sisa',nf.format(p.sisa||0)+'<em>pack</em>',fRp(p.nilai||0))
+    +K('Perkiraan selesai',p.end?esc(fDS(p.end)):'–',lanes.length?esc(lanes.map(l=>LANE_LBL[l]||l).join(', ')):(p.status==='CLOSED'?'semua item selesai':'belum dijadwalkan'))
+    +K('Batas terdekat',sw?esc(fD(sw)):'–',nxt?`berikut: ${esc(nxt.q.item.slice(-4))} mulai ${esc(fDS(nxt.start))}`:(open.length?'sedang berjalan':'–'),gap!=null&&gap<0?'bad':gap!=null&&gap<ST.params.mepet?'warn':'');
+  const L=[], W=(t,w)=>L.push([t,w]);
+  lanes.forEach(l=>{ const x=open.filter(r=>(sim[r.po+'|'+r.item]||{q:{}}).q.lini===l); W(`${x.length} item outstanding di lini <b>${esc(LANE_LBL[l]||l)}</b>, sisa ${nf.format(x.reduce((a,r)=>a+r.sisa,0))} pack.`); });
+  const unq=open.filter(r=>!sim[r.po+'|'+r.item]); if(unq.length) W(`${unq.length} item belum masuk antrean: ${unq.slice(0,4).map(r=>esc(r.item.slice(-4))).join(', ')}.`,1);
+  if(gap!=null&&p.status!=='CLOSED') W(gap>=0?`Perkiraan selesai <b>${nf1.format(gap)} hari sebelum SW</b>.`:`Perkiraan selesai <b>${nf1.format(-gap)} hari sesudah SW</b>.`,gap<ST.params.mepet);
+  const late=sr.filter(r=>r.status==='Terlambat'); if(late.length) W(`Baris TELAT: ${late.map(r=>esc(r.q.item.slice(-4))+' (selesai '+esc(fDS(r.end))+')').join(', ')}.`,1);
+  const wt=sr.filter(r=>r.waitMat); if(wt.length) W(`Menunggu material: ${wt.map(r=>esc(r.q.item.slice(-4))+' siap '+esc(fDS(r.ready))).join(', ')}.`,1);
+  const kd=open.filter(r=>kdHit((D.kendala||{})[r.item],r.po,r.item)); if(kd.length) W(`Kendala bahan: ${kd.slice(0,4).map(r=>{ const h=kdHit(D.kendala[r.item],r.po,r.item); return esc(r.item.slice(-4))+' · '+esc(h.k.kat||'kendala')+(h.eta?' ETA '+esc(fD(h.eta)):' (belum ada tanggal)'); }).join('; ')}${kd.length>4?'; +'+(kd.length-4)+' lagi':''}.`,1);
+  else if(open.length) W('Bahan untuk semua item outstanding tidak ada kendala tercatat.');
+  if(p.dummy>0) W(`<b>${nf.format(p.dummy)} pack dummy</b> (${fRp(p.dummyV)}) belum FG asli, perlu rework sebelum kirim.`,1);
+  if(info.dupro||info.purpose||info.event) W(`Info PO: ${[info.purpose,info.event?'event':'',info.dupro?'DUPRO '+info.dupro:'',info.rev].filter(Boolean).map(esc).join(' · ')}.`);
+  if(SIM.util>1) W(`Beban kapasitas ${Math.round(SIM.util*100)}% dari jam shift: perlu tambahan shift / MP agar jadwal tercapai.`,1);
+  if(!L.length) W('PO ini sudah selesai dilipat.');
+  $('isList').innerHTML=L.map(([t,w])=>`<li class="${w?'warn':''}">${t}</li>`).join('');
+  $('isTbl').innerHTML=`<thead><tr><th>Item · desain</th><th>Lini</th><th class="r">Order</th><th class="r">Output</th><th class="r">Sisa</th><th class="r">Dummy</th><th>Mulai</th><th>Selesai</th><th>SW</th><th>Status</th></tr></thead><tbody>`+rs.map(r=>{ const x=sim[r.po+'|'+r.item], l=laneOf(r.item), fi=fgInfo(r), h=r.sisa>0&&kdHit((D.kendala||{})[r.item],r.po,r.item);
+    return `<tr class="${r.sisa>0?'':'is-done'}"><td title="${esc(r.item+' · '+(r.program||''))}"><b class="num">${esc(r.item.slice(-4))}</b> <span class="mini">· ${esc((r.program||'').replace(/^D53\s*/,''))}</span></td><td><span class="ln-p" style="--lc:${LANE_C[l]}">${LANE_S[l]}</span></td><td class="r num">${nf.format(r.qty)}</td><td class="r num">${nf.format(r.output)}</td><td class="r num">${r.sisa>0?nf.format(r.sisa):'–'}</td><td class="r num">${fi.dummy?`<span class="dm-n">${nf.format(fi.dummy)}</span>`:'–'}</td><td class="num">${x&&r.sisa>0?esc(fDS(x.start)):'–'}</td><td class="num">${x&&r.sisa>0?esc(fDS(x.end)):'–'}</td><td class="num">${r.sw?esc(fD(parseDT(r.sw))):'–'}</td><td>${r.sisa<=0?'<span class="pill ok">SELESAI</span>':x?rPill(x.status)+(x.waitMat?'<span class="is-tg">⏳ material</span>':h?'<span class="is-tg">⚠ kendala</span>':''):'<span class="pill na">BELUM ANTRE</span>'}</td></tr>`; }).join('')+'</tbody>';
+  $('isAct').innerHTML=`<button type="button" class="btn sec" data-ia="po">Buka di PO &amp; Status</button><button type="button" class="btn sec" data-ia="q">Lihat di antrean</button>${canEditUI()?'<button type="button" class="btn sec" data-ia="ed">Ubah PO</button>':''}<span style="flex:1"></span><button type="button" class="btn pri" data-ia="x">Tutup</button>`;
+  $('isAct').querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ia; isClose(); if(k==='po'){ $('poSearch').value=po; $('poStat').value=''; showSec('po'); renderPO(); } else if(k==='q'){ $('qSearch').value=po; showSec('antrean'); renderQueue(); } else if(k==='ed') openPD(po); });
+  $('isDlg').hidden=false; $('isX').focus(); }
+function isOpenItem(it){ if(!D||!SIM) return; const rs=D.recap.filter(r=>r.item===it&&!isTamp(r)), m=D.masterMap[it]||{}, sim={}; SIM.rows.forEach(r=>sim[r.q.po+'|'+r.q.item]=r);
+  const open=rs.filter(r=>r.sisa>0), sr=open.map(r=>sim[r.po+'|'+r.item]).filter(Boolean), l=laneOf(it), jam=sr.reduce((a,r)=>a+r.dur,0), fin=sr.length?Math.max(...sr.map(r=>r.end)):null, sisa=open.reduce((a,r)=>a+r.sisa,0), nil=open.reduce((a,r)=>a+(r.nilai||0),0);
+  $('isT').textContent='Item '+it; $('isSub').textContent=`${(m.program||(rs[0]||{}).program||'').replace(/^D53\s*/,'')} · ${LANE_LBL[l]||l}${m.material?' · '+m.material:''} · ${rs.length} PO`;
+  const K=(lb,v,sm,c)=>`<div class="${c||''}"><span>${lb}</span><b>${v}</b><small>${sm}</small></div>`;
+  $('isKpi').innerHTML=K('PO outstanding',open.length+`<em>/ ${rs.length}</em>`,open.length?'masih ada sisa':'semua selesai')+K('Sisa',nf.format(sisa)+'<em>pack</em>',fRp(nil))+K('Jam proses',nf1.format(jam)+'<em>jam</em>',sr.length?`${sr.length} baris antrean`:'–')+K('Selesai',fin?esc(fDS(fin)):'–',fin?'baris terakhir item ini':'');
+  const L=[], W=(t,w)=>L.push([t,w]), r0=sr[0];
+  W(`Parameter: CT ${m.ct??'–'} · step ${esc(String(m.step??'–'))} · packing ${esc(m.packing||'–')} · lini ${esc(LANE_LBL[l]||l)}${r0?` · kapasitas ${nf.format(Math.round(r0.q.sisa/Math.max(r0.dur-(r0.setup||0),0.01)))} pack/jam (MP ${r0.mp}, eff ${Math.round(r0.eff*100)}%)`:''}.`);
+  const tb=typeof tbaItems==='function'?(tbaItems().find(x=>x.item===it)||{}).saldo:0; if(tb>0) W(`Stok tampungan TBA tersedia <b>${nf.format(tb)} pack</b>: bisa dialokasikan ke PO.`);
+  const fi=rs.map(r=>fgInfo(r)), dm=fi.reduce((a,x)=>a+x.dummy,0); if(dm>0) W(`<b>${nf.format(dm)} pack dummy</b> belum FG asli (${rs.filter((r,i)=>fi[i].dummy>0).map(r=>esc(r.po)).join(', ')}).`,1);
+  const bh=open.map(r=>{ const h=kdHit((D.kendala||{})[it],r.po,it), x=sim[r.po+'|'+r.item]; return h?`${esc(r.po)}: ${esc(h.k.kat||'kendala')}${h.eta?' ETA '+esc(fD(h.eta)):' (belum ada tanggal)'}`:x&&x.waitMat?`${esc(r.po)}: material siap ${esc(fDS(x.ready))}`:null; }).filter(Boolean);
+  if(bh.length) W('Status bahan: '+bh.join('; ')+'.',1); else if(open.length) W('Status bahan: semua PO outstanding siap (tidak ada kendala tercatat).');
+  const late=sr.filter(r=>r.status==='Terlambat'); if(late.length) W(`Baris TELAT: ${late.map(r=>esc(r.q.po)).join(', ')}.`,1);
+  $('isList').innerHTML=L.map(([t,w])=>`<li class="${w?'warn':''}">${t}</li>`).join('');
+  $('isTbl').innerHTML=`<thead><tr><th>PO</th><th>Customer</th><th>SW</th><th class="r">Order</th><th class="r">Output</th><th class="r">Sisa</th><th class="r">Dummy</th><th>Mulai</th><th>Selesai</th><th>Status</th></tr></thead><tbody>`+rs.slice().sort((a,b)=>(parseDT(a.sw)||9e15)-(parseDT(b.sw)||9e15)).map((r,i)=>{ const x=sim[r.po+'|'+r.item], f=fgInfo(r);
+    return `<tr class="${r.sisa>0?'':'is-done'}"><td class="num"><b>${esc(r.po)}</b></td><td>${esc(r.cust)}</td><td class="num">${r.sw?esc(fD(parseDT(r.sw))):'–'}</td><td class="r num">${nf.format(r.qty)}</td><td class="r num">${nf.format(r.output)}</td><td class="r num">${r.sisa>0?nf.format(r.sisa):'–'}</td><td class="r num">${f.dummy?`<span class="dm-n">${nf.format(f.dummy)}</span>`:'–'}</td><td class="num">${x&&r.sisa>0?esc(fDS(x.start)):'–'}</td><td class="num">${x&&r.sisa>0?esc(fDS(x.end)):'–'}</td><td>${r.sisa<=0?'<span class="pill ok">SELESAI</span>':x?rPill(x.status):'<span class="pill na">BELUM ANTRE</span>'}</td></tr>`; }).join('')+'</tbody>';
+  $('isAct').innerHTML=`<button type="button" class="btn sec" data-ia="q">Lihat di antrean</button><button type="button" class="btn sec" data-ia="kd">Kendala &amp; Material</button><span style="flex:1"></span><button type="button" class="btn pri" data-ia="x">Tutup</button>`;
+  $('isAct').querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>{ const k=b.dataset.ia; isClose(); if(k==='q'){ $('qSearch').value=it; showSec('antrean'); renderQueue(); } else if(k==='kd'){ $('rmQ').value=it; showSec('kesiapan'); renderReady(); } });
+  $('isDlg').hidden=false; $('isX').focus(); }
+(function(){ $('isX').onclick=isClose; $('isDlg').addEventListener('keydown',e=>{ if(e.key==='Escape') isClose(); }); $('isDlg').onclick=e=>{ if(e.target.id==='isDlg') isClose(); }; })();
 (function(){ const inp=$('gsQ'), box=$('gsList'); let res=[], sel=-1;
-  const hl=(t,q)=>{ const s=esc(t), i=t.toLowerCase().indexOf(q); return i<0?s:esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length)); };
+  const norm=t=>String(t||'').toLowerCase();
+  const hl=(t,q)=>{ t=String(t||''); if(!q) return esc(t); const lo=t.toLowerCase(); let i=lo.indexOf(q), L=q.length;
+    if(i<0){ const qd=q.replace(/-/g,''); if(qd.length>=3){ const map=[]; let st=''; for(let k=0;k<t.length;k++){ if(t[k]!=='-'){ map.push(k); st+=lo[k]; } } const j=st.indexOf(qd); if(j>=0){ i=map[j]; L=map[j+qd.length-1]-i+1; } } }
+    return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+L))+'</mark>'+esc(t.slice(i+L)); };
   const secs=[...document.querySelectorAll('#snav a')];
-  function search(q){ const out=[]; if(!D||!SIM) return out; const ql=q.toLowerCase();
-    const pos=poSummary(SIM.rows,ST.params);
-    pos.filter(p=>(p.po+' '+p.cust).toLowerCase().includes(ql)).slice(0,6).forEach(p=>out.push({g:'PO',t:p.po,d:`${p.cust} · SW ${p.sw?fD(p.sw):'–'} · ${p.items} item · sisa ${nf.format(p.sisa)}`,tag:p.status==='CLOSED'?'CLOSED':p.risk,go:()=>openPD(p.po)}));
-    const items=[...new Set(D.recap.map(r=>r.item).concat(D.master.map(m=>m.item)))];
-    items.map(it=>{ const m=D.masterMap[it]||{}, rs=D.recap.filter(r=>r.item===it); return {it,prog:m.program||(rs[0]||{}).program||'',sisa:rs.filter(r=>!isTamp(r)).reduce((a,r)=>a+(r.sisa||0),0),n:rs.filter(r=>r.sisa>0&&!isTamp(r)).length}; })
-      .filter(x=>(x.it+' '+x.it.replace(/-/g,'')+' '+x.prog).toLowerCase().includes(ql)).sort((a,b)=>b.sisa-a.sisa).slice(0,8)
-      .forEach(x=>out.push({g:'Item / DPCI',t:x.it,d:`${x.prog.replace(/^D53\s*/,'')} · ${x.n} PO outstanding · sisa ${nf.format(x.sisa)}`,tag:x.sisa>0?'':'selesai',go:()=>openKD('item:'+x.it)}));
-    secs.filter(a=>!a.hidden&&a.textContent.toLowerCase().includes(ql)).forEach(a=>out.push({g:'Menu',t:a.textContent,d:'Pindah ke bagian ini',go:()=>showSec(a.getAttribute('href').slice(1))}));
+  function search(q){ const out=[]; if(!D||!SIM) return out; const ql=norm(q), qd=ql.replace(/-/g,''), hit=t=>{ const n=norm(t); return n.includes(ql)||(qd.length>=3&&n.replace(/-/g,'').includes(qd)); };
+    const pos=poSummary(SIM.rows,ST.params).filter(Boolean), poRes=[];
+    pos.forEach(p=>{ const rs=D.recap.filter(r=>r.po===p.po&&!isTamp(r)), info=(D.poInfo||{})[p.po]||{}, progs=[...new Set(rs.map(r=>(r.program||'').replace(/^D53\s*/,'')))];
+      const head=hit(p.po)||hit(p.cust)||progs.some(hit)||hit(info.purpose); const via=head?null:rs.find(r=>hit(r.item)||hit(r.program)||hit((D.masterMap[r.item]||{}).material));
+      if(head||via) poRes.push({p,rs,progs,via,info}); });
+    poRes.sort((a,b)=>((b.p.sisa>0)-(a.p.sisa>0))||((a.p.sw||9e15)-(b.p.sw||9e15))).slice(0,6).forEach(x=>{ const p=x.p, st=p.status==='CLOSED'?'Selesai':p.risk;
+      out.push({g:'po',t:'PO '+p.po,d:`${p.cust} · ${x.progs.slice(0,2).join(', ')}${x.progs.length>2?' +'+(x.progs.length-2):''} · SW ${p.sw?fD(p.sw):'–'} · sisa ${nf.format(p.sisa)}${x.info.dupro?' · DUPRO '+x.info.dupro:''}`,sub:x.via?`↳ berisi ${x.via.item.slice(-4)} · ${(x.via.program||'').replace(/^D53\s*/,'')}`:'',pill:rPill(st),c:'#8a94a6',ic:'PO',go:()=>isOpenPO(p.po)}); });
+    const items=[...new Set(D.recap.filter(r=>!isTamp(r)).map(r=>r.item).concat(D.master.map(m=>m.item)))];
+    items.map(it=>{ const m=D.masterMap[it]||{}, rs=D.recap.filter(r=>r.item===it&&!isTamp(r)); return {it,m,prog:(m.program||(rs[0]||{}).program||'').replace(/^D53\s*/,''),sisa:rs.reduce((a,r)=>a+(r.sisa||0),0),n:rs.filter(r=>r.sisa>0).length,l:laneOf(it)}; })
+      .filter(x=>hit(x.it)||hit(x.prog)||hit(x.m.material)).sort((a,b)=>b.sisa-a.sisa).slice(0,8)
+      .forEach(x=>out.push({g:'item',t:x.it,t2:x.prog,d:`${x.m.material?x.m.material+' · ':''}${x.n} PO outstanding · sisa ${nf.format(x.sisa)}`,pill:`<span class="ln-p" style="--lc:${LANE_C[x.l]}">${LANE_S[x.l]}</span>`,c:LANE_C[x.l],ic:LANE_S[x.l],go:()=>isOpenItem(x.it)}));
+    secs.filter(a=>!a.hidden&&hit(a.textContent)).forEach(a=>out.push({g:'menu',t:a.textContent.trim(),d:'Pindah ke halaman ini',c:'#64748b',ic:'≡',go:()=>showSec(a.getAttribute('href').slice(1))}));
     return out; }
+  const GL={po:'PO',item:'Item · desain',menu:'Menu'}, GC={po:'#8a94a6',item:'#2557e6',menu:'#64748b'};
   function draw(){ const q=inp.value.trim(); if(!q){ box.hidden=true; inp.setAttribute('aria-expanded','false'); return; }
-    res=search(q); const ql=q.toLowerCase(); let g='';
-    box.innerHTML=res.length?res.map((r,i)=>{ const head=r.g!==g?`<div class="gs-g">${(g=r.g)}</div>`:''; return head+`<button type="button" role="option" class="gs-i${i===sel?' on':''}" data-i="${i}"><b>${hl(r.t,ql)}</b>${r.tag?`<span class="gs-tag">${esc(r.tag)}</span>`:''}<small>${hl(r.d,ql)}</small></button>`; }).join(''):`<div class="gs-empty">${D?'Tidak ada PO, item, atau menu yang cocok dengan "'+esc(q)+'".':'Data belum dimuat.'}</div>`;
+    res=search(q); const ql=q.toLowerCase(); let g=''; const cnt={}; res.forEach(r=>cnt[r.g]=(cnt[r.g]||0)+1);
+    box.innerHTML=res.length?res.map((r,i)=>{ const head=r.g!==g?`<div class="gs-g ${g?'sep':''}"><i style="background:${GC[r.g]}"></i>${GL[(g=r.g)]}<em>${cnt[r.g]}</em></div>`:'';
+      return head+`<button type="button" role="option" aria-selected="${i===sel}" class="gs-i gs-${r.g}${i===sel?' on':''}" data-i="${i}" style="--gc:${r.c}"><span class="gs-ic">${esc(r.ic)}</span><span class="gs-tx"><b>${hl(r.t,ql)}${r.t2?` <span class="gs-t2">· ${hl(r.t2,ql)}</span>`:''}</b><small>${hl(r.d,ql)}</small>${r.sub?`<small class="gs-sub">${hl(r.sub,ql)}</small>`:''}</span>${r.pill||''}</button>`; }).join('')
+      :`<div class="gs-empty">${D?'Tidak ada PO, item, atau menu yang cocok dengan "'+esc(q)+'".':'Data belum dimuat.'}</div>`;
     box.hidden=false; inp.setAttribute('aria-expanded','true');
     box.querySelectorAll('[data-i]').forEach(b=>{ b.onmousedown=e=>e.preventDefault(); b.onclick=()=>pick(+b.dataset.i); }); }
   function pick(i){ const r=res[i]; if(!r) return; box.hidden=true; inp.blur(); r.go(); }
   inp.addEventListener('input',()=>{ sel=0; draw(); });
   inp.addEventListener('focus',()=>{ if(inp.value.trim()) draw(); });
   inp.addEventListener('blur',()=>setTimeout(()=>{ box.hidden=true; inp.setAttribute('aria-expanded','false'); },120));
+  document.addEventListener('mousedown',e=>{ if(!box.hidden&&!e.target.closest('#gs')) box.hidden=true; });
   inp.addEventListener('keydown',e=>{ if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!res.length) return; sel=(sel+(e.key==='ArrowDown'?1:-1)+res.length)%res.length; draw(); const el=box.querySelector('.gs-i.on'); if(el) el.scrollIntoView({block:'nearest'}); }
     else if(e.key==='Enter'){ e.preventDefault(); pick(sel<0?0:sel); } else if(e.key==='Escape'){ inp.value=''; draw(); inp.blur(); } });
-  document.addEventListener('keydown',e=>{ if((e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){ if(document.querySelector('.dlg:not([hidden])')) return; e.preventDefault(); inp.focus(); inp.select(); } });
+  document.addEventListener('keydown',e=>{ const tag=document.activeElement&&document.activeElement.tagName; if((e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(tag))||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){ if(document.querySelector('.dlg:not([hidden])')) return; e.preventDefault(); inp.focus(); inp.select(); }
+    else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&/[0-9a-z]/i.test(e.key)&&!/INPUT|TEXTAREA|SELECT/.test(tag)&&!document.activeElement.isContentEditable&&!document.querySelector('.dlg:not([hidden])')){ inp.focus(); } });
 })();
 
 /* ======================= ITEM TANPA HARGA ======================= */
