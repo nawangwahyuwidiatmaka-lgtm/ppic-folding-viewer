@@ -175,10 +175,11 @@ html,body{margin:0;padding:0}
       <section class="card" id="dummy" data-sec="dummy">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div><h2>Dummy &amp; rework</h2><p>Barang yang sudah dilipat tetapi belum FG asli (packaging dummy atau dikemas MC). Dummy = output folding − FG asli di ERP (terkirim + stok WH FG) − packing yang dicatat sesudah tanggal data ERP.</p></div></div>
-          <div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"><button type="button" class="btn sm" id="dmImp" hidden>Impor Progress per PO</button><input type="file" id="dmFile" accept=".xlsb,.xlsx,.xls" hidden><button type="button" class="btn sm pri" id="dmAdd" hidden>+ Catat packing</button></div>
+          <div class="toolbar"><button type="button" class="btn sm" id="dmAdd" hidden>+ Catat packing</button><button type="button" class="btn sm pri dm-impb" id="dmImp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Impor Progress per PO</button><input type="file" id="dmFile" accept=".xlsb,.xlsx,.xls" hidden></div>
         </div>
         <div class="dm-imp" id="dmImpBox" hidden></div>
         <div class="dm-kpi" id="dmKpi"></div>
+        <div class="dm-fbar"><h3>Dummy per PO-item</h3><div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"></div></div>
         <div class="tw" style="max-height:600px"><table id="dmTbl"></table></div>
         <div class="dm-sub" id="dmChkH"><h3>Perlu dicek: FG di ERP lebih besar dari output folding</h3><p>Biasanya output belum diinput, salah PO saat input, atau FG dicatat ke PO lain di ERP.</p></div>
         <div class="tw" id="dmChkW"><table id="dmChk"></table></div>

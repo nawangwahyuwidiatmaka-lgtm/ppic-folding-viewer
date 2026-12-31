@@ -1394,3 +1394,13 @@ main .tw table tr>td:last-child,main .tw table tr>th:last-child{padding-right:16
 .dm-ia{display:flex;justify-content:flex-end;gap:8px}
 td.pos{color:var(--ok)}
 @media (max-width:1100px){.dm-is{grid-template-columns:1fr 1fr}}
+.dm-impb{display:inline-flex;align-items:center;gap:6px}
+.dm-impb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dummy .card-h .toolbar{flex-wrap:wrap!important;justify-content:flex-end;gap:8px}
+#dummy .card-h .toolbar #dmF{width:auto;min-width:0;max-width:210px}
+#dummy .card-h .toolbar #dmQ{width:190px}
+#dummy .card-h .toolbar{flex-wrap:nowrap!important}
+.dm-fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 20px 10px}
+.dm-fbar h3{margin:0;font-size:15px}
+.dm-fbar .toolbar{display:flex;gap:8px;flex-wrap:wrap}.dm-fbar #dmF{width:auto;max-width:240px}.dm-fbar #dmQ{width:220px}
+@media (max-width:1440px){.dm-fbar{margin:0 12px 10px}}

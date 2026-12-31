@@ -1644,6 +1644,16 @@ main .tw table tr>td:last-child,main .tw table tr>th:last-child{padding-right:16
 .dm-ia{display:flex;justify-content:flex-end;gap:8px}
 td.pos{color:var(--ok)}
 @media (max-width:1100px){.dm-is{grid-template-columns:1fr 1fr}}
+.dm-impb{display:inline-flex;align-items:center;gap:6px}
+.dm-impb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dummy .card-h .toolbar{flex-wrap:wrap!important;justify-content:flex-end;gap:8px}
+#dummy .card-h .toolbar #dmF{width:auto;min-width:0;max-width:210px}
+#dummy .card-h .toolbar #dmQ{width:190px}
+#dummy .card-h .toolbar{flex-wrap:nowrap!important}
+.dm-fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 20px 10px}
+.dm-fbar h3{margin:0;font-size:15px}
+.dm-fbar .toolbar{display:flex;gap:8px;flex-wrap:wrap}.dm-fbar #dmF{width:auto;max-width:240px}.dm-fbar #dmQ{width:220px}
+@media (max-width:1440px){.dm-fbar{margin:0 12px 10px}}
 
 </style>
 </head>
@@ -1808,10 +1818,11 @@ td.pos{color:var(--ok)}
       <section class="card" id="dummy" data-sec="dummy">
         <div class="card-h">
           <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div><h2>Dummy &amp; rework</h2><p>Barang yang sudah dilipat tetapi belum FG asli (packaging dummy atau dikemas MC). Dummy = output folding − FG asli di ERP (terkirim + stok WH FG) − packing yang dicatat sesudah tanggal data ERP.</p></div></div>
-          <div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"><button type="button" class="btn sm" id="dmImp" hidden>Impor Progress per PO</button><input type="file" id="dmFile" accept=".xlsb,.xlsx,.xls" hidden><button type="button" class="btn sm pri" id="dmAdd" hidden>+ Catat packing</button></div>
+          <div class="toolbar"><button type="button" class="btn sm" id="dmAdd" hidden>+ Catat packing</button><button type="button" class="btn sm pri dm-impb" id="dmImp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Impor Progress per PO</button><input type="file" id="dmFile" accept=".xlsb,.xlsx,.xls" hidden></div>
         </div>
         <div class="dm-imp" id="dmImpBox" hidden></div>
         <div class="dm-kpi" id="dmKpi"></div>
+        <div class="dm-fbar"><h3>Dummy per PO-item</h3><div class="toolbar"><select id="dmF" aria-label="Saring"><option value="">Semua PO-item dummy</option><option value="wait">Packaging asli belum datang</option><option value="ready">Packaging asli siap: bisa rework</option></select><input id="dmQ" placeholder="Cari PO / item / program"></div></div>
         <div class="tw" style="max-height:600px"><table id="dmTbl"></table></div>
         <div class="dm-sub" id="dmChkH"><h3>Perlu dicek: FG di ERP lebih besar dari output folding</h3><p>Biasanya output belum diinput, salah PO saat input, atau FG dicatat ke PO lain di ERP.</p></div>
         <div class="tw" id="dmChkW"><table id="dmChk"></table></div>
