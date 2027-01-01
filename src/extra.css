@@ -1937,3 +1937,40 @@ table.mp-tb .pill{margin-left:4px;font-size:10.5px;padding:1px 7px} table.mp-tb 
 @media print{ .card.sec-closed>:not(.card-h){display:revert!important} .sec-tg,.sec-all{display:none!important} }
 @media (max-width:559px){ .card>.card-h>.sec-tg{position:absolute;top:18px;right:12px;margin:0} .card>.card-h>.ch-t{padding-right:40px} }
 .ph h1+.sec-all{margin-top:4px}
+
+/* ===== Rekap PO: tampilan layar modern (cetak/PDF tidak berubah) ===== */
+@media screen{
+  #rekap .card-h{flex-wrap:wrap;row-gap:10px}
+  #rekap .rk-sum{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(120px,max-content));gap:10px;padding:2px 18px 14px}
+  #rekap .rk-sum>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 14px;box-shadow:0 1px 2px rgba(16,24,40,.04);position:relative;overflow:hidden}
+  #rekap .rk-sum>div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.8}
+  #rekap .rk-sum span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  #rekap .rk-sum b{font-family:var(--f-display);font-size:17px;color:var(--ink)}
+  #rekap .rk-sum .rk-leg{background:var(--surface-2);box-shadow:none;text-transform:none;letter-spacing:0} #rekap .rk-sum .rk-leg::before{display:none}
+  #rekap .rk-leg i{background:color-mix(in srgb,#f2a600 22%,var(--surface));border:0;box-shadow:inset 3px 0 0 #f2a600;border-radius:3px}
+  #rekap .rk-wrap{border:1px solid var(--line)!important;border-radius:14px!important;overflow:auto!important;background:var(--surface)}
+  .rk-tbl{border-collapse:separate!important;border-spacing:0;font-size:12.5px}
+  .rk-tbl th{position:sticky;top:0;z-index:2;background:var(--surface-2)!important;color:var(--muted)!important;border:0!important;border-bottom:1px solid var(--line-strong)!important;font-size:10.5px!important;font-weight:700;letter-spacing:.05em;padding:9px 6px!important;text-align:center}
+  .rk-tbl th.r{text-align:right} .rk-tbl th small{opacity:.75;font-size:9.5px}
+  .rk-tbl td{border:0!important;border-bottom:1px solid var(--line-soft)!important;padding:8px 6px!important;color:var(--ink-2);background:var(--surface)}
+  .rk-tbl tbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+  .rk-tbl td:first-child{color:var(--muted);font-size:11.5px;text-align:center}
+  .rk-tbl td:nth-child(2){font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+  .rk-tbl td.rk-po b,.rk-tbl td.rk-po{font-family:var(--f-mono);font-size:12.5px;color:var(--ink)}
+  .rk-tbl td.r{font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums}
+  .rk-tbl tr.rk-sep td{background:transparent!important;height:10px!important;border-bottom:0!important;padding:0!important}
+  .rk-tbl tr.rk-sep+tr td{border-top:1px solid var(--line)!important}
+  .rk-tbl tr.rk-op td{background:color-mix(in srgb,#f2a600 9%,var(--surface))!important;color:var(--ink-2)}
+  .rk-tbl tr.rk-op td:first-child{box-shadow:inset 3px 0 0 #f2a600}
+  .rk-tbl tr.rk-op:hover td{background:color-mix(in srgb,#f2a600 15%,var(--surface))!important}
+  .rk-tbl td.rk-note{color:#b4520a;font-size:11.5px}
+  .rk-neg{color:var(--late)!important;font-weight:600}
+  .rk-sp{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+  .rk-sp::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .rk-sp.op{background:color-mix(in srgb,#f2a600 18%,var(--surface));color:#a86400} .rk-sp.cl{background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ok)} .rk-sp.bp{background:var(--surface-2);color:var(--muted)}
+  .rk-tag{border-radius:5px;padding:1px 6px;font-size:9px;margin:3px auto 0}
+  .rk-tbl tfoot td{background:var(--surface-2)!important;border-top:2px solid var(--line-strong)!important;color:var(--ink);font-family:var(--f-mono)}
+  .rk-act .rk-b{border-color:transparent;background:var(--surface-2);border-radius:8px;width:26px;height:26px;opacity:.85}
+  .rk-act .rk-b:hover{opacity:1}
+  .rk-tbl tr:not(:hover) .rk-act .rk-b:not(.on){opacity:.55}
+}
