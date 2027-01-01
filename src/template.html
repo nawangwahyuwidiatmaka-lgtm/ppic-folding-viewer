@@ -296,6 +296,7 @@ html,body{margin:0;padding:0}
         <div class="rq ed-only" id="rqBox">
           <div class="rq-in">
             <label for="rqTxt"><b>Tulis aturan dengan kalimat biasa</b><span class="mini">Claude langsung menerjemahkannya menjadi baris aturan di bawah dan menyimpannya ke Google Sheet — tanpa menunggu.</span></label>
+            <div class="rq-reply" id="rqReply" hidden></div>
             <textarea id="rqTxt" rows="3" placeholder="Contoh: Semua PO PP1 dikerjakan 2 shift plus Sabtu. Item packing Banded efisiensinya 85%. PO 10002104408 pakai 25 orang dan setup 1 jam per item."></textarea>
             <div class="toolbar" style="justify-content:space-between"><span class="mini">Sebut siapa (customer, PO, item, packing, program, urutan antrean) dan apa yang diatur (pola kerja, MP, efisiensi, setup). Boleh beberapa aturan sekaligus.</span><button type="button" class="btn pri" id="rqGo">Terapkan aturan</button></div>
           </div>
@@ -1246,9 +1247,18 @@ function renderRQ(){
   const st=s=>s==='Diterjemahkan'?'ok':s==='Perlu klarifikasi'?'warn':s==='Ditolak'?'late':'info';
   $('rqTbl').innerHTML=`<thead><tr><th>Waktu</th><th>Oleh</th><th>Permintaan</th><th>Status</th><th>Hasil / catatan</th></tr></thead><tbody>`+
    (P.map(p=>`<tr class="le-pend"><td class="num" style="font-size:12px">baru</td><td>${esc(p.by||'Anda')}</td><td style="white-space:normal">${esc(p.teks)}</td><td>${p.st?`<span class="pill ${p.st==='Diterjemahkan'?'ok':'warn'}">${esc(p.st)}</span><div class="mini">sudah dipakai di simulasi Anda; ditulis ke Sheet saat sinkron</div>`:'<span class="pill warn">menunggu sinkron</span>'}</td><td></td></tr>`).join('')+
-    L.map(r=>`<tr><td class="num" style="font-size:12px">${r.at?fDT(parseDT(r.at)):'–'}</td><td style="white-space:normal">${esc(r.by.replace(/^Dashboard Claude · /,''))}</td><td style="white-space:normal">${esc(r.teks)}</td><td><span class="pill ${st(r.status)}">${esc(r.status)}</span></td><td style="white-space:normal" class="mini"><div class="rq-n" title="${esc(r.hasil)}" tabindex="0">${esc(r.hasil)}</div></td></tr>`).join('')
+    L.map(r=>`<tr><td class="num" style="font-size:12px">${r.at?fDT(parseDT(r.at)):'–'}</td><td style="white-space:normal">${esc(r.by.replace(/^Dashboard Claude · /,''))}</td><td style="white-space:normal">${esc(r.teks)}</td><td><span class="pill ${st(r.status)}">${esc(r.status)}</span>${r.status==='Perlu klarifikasi'&&canEditUI()?`<div class="rq-act">${isShareReq(r)?'<button type="button" class="btn sm pri" data-rqms="1" title="Permintaan ini ditangani aturan MP bersama di atas">Konfirmasi di atas</button>':''}<button type="button" class="btn sm" data-rqa="${esc(r.id)}">Jawab</button></div>`:''}</td><td style="white-space:normal" class="mini"><div class="rq-n" title="${esc(r.hasil)}" tabindex="0">${esc(r.hasil)}</div></td></tr>`).join('')
     ||'<tr><td colspan="5" class="empty">Belum ada permintaan.</td></tr>')+'</tbody>';
+  $('rqTbl').querySelectorAll('[data-rqa]').forEach(b=>b.onclick=()=>{ const r=(D.ruleReqs||[]).find(x=>x.id===b.dataset.rqa); if(r) rqReply(r); });
+  $('rqTbl').querySelectorAll('[data-rqms]').forEach(b=>b.onclick=()=>{ $('msCard').scrollIntoView({behavior:'smooth',block:'start'}); $('msCard').classList.add('flash'); setTimeout(()=>$('msCard').classList.remove('flash'),1600); });
 }
+let RQ_REPLY=null;
+const isShareReq=r=>/inline/i.test(r.teks||'')&&/mp|orang|tissue|material/i.test(r.teks||'');
+const shareReqs=()=>(D.ruleReqs||[]).filter(r=>r.status==='Perlu klarifikasi'&&isShareReq(r));
+function rqReply(r){ RQ_REPLY=r||null; const el=$('rqReply');
+  if(!r){ if(el) el.hidden=true; return; }
+  el.hidden=false; el.innerHTML=`<div><b>Menjawab klarifikasi</b> untuk: “${esc(r.teks.slice(0,160))}”<div class="mini">${esc(r.hasil.slice(0,400))}</div></div><button type="button" class="btn sm" id="rqRx">Batal</button>`;
+  $('rqRx').onclick=()=>rqReply(null); const t=$('rqTxt'); t.placeholder='Tulis jawaban Anda, misalnya: item 053-05-0045 pakai material 24…'; t.focus(); t.scrollIntoView({behavior:'smooth',block:'center'}); }
 /* Aturan dari kalimat: diterjemahkan langsung oleh Claude di dashboard (tanpa status "Menunggu")
    bila yang menulis pemilik atau editor. Pemilik menulis langsung ke Sheet; editor yang punya akses Sheet
    (konektor Google Sheets + proteksi "Dashboard editor") juga langsung; editor tanpa akses lewat antrean sinkron. */
@@ -1312,14 +1322,16 @@ ${qtxt}
 PERMINTAAN: """${teks}"""
 
 Jawab HANYA JSON tanpa teks lain:
-{"aturan":[{"ganti":null,"nama":"","lini":"","cust":"","po":"","item":"","packing":"","program":"","dari":null,"sd":null,"pola":"","mp":null,"eff":null,"setup":null}],"ringkasan":"penjelasan singkat bahasa Indonesia apa yang dipasang, termasuk nomor antrean yang dipakai bila dari tanggal","klarifikasi":""}
+{"aturan":[{"ganti":null,"nama":"","lini":"","cust":"","po":"","item":"","packing":"","program":"","dari":null,"sd":null,"pola":"","mp":null,"eff":null,"setup":null}],"ringkasan":"penjelasan singkat bahasa Indonesia apa yang dipasang, termasuk nomor antrean yang dipakai bila dari tanggal","klarifikasi":"","khusus":null}
+ATURAN KHUSUS "MP bersama" (di luar skema, sudah tersedia): MP lini INLINE ditentukan material sheeter (MG 24 = inl24 orang, MG 16,5 = inl165 orang; saat ini ${upCfg().inl24} dan ${upCfg().inl165}), dan MP GC TISSUE otomatis berkurang sebanyak MP Inline selama Inline berjalan. Bila permintaan membahas MP Inline per material, atau MP tissue yang menyesuaikan/berkurang saat Inline jalan, isi "khusus":{"jenis":"mpBersama","aktif":true,"inl24":angka,"inl165":angka} (pakai nilai saat ini bila tidak disebut; "aktif":false bila diminta mematikan), kosongkan "aturan", dan jelaskan di "ringkasan".
 Bila permintaan tidak bisa diterjemahkan dengan aman (tidak jelas, atau di luar skema), kosongkan "aturan" dan tulis pertanyaannya di "klarifikasi".`;
   const res=await SAMPLE(prompt,{modelTier:'default',cache:false});
   const txt=String(res&&res.text||''), a=txt.indexOf('{'), b=txt.lastIndexOf('}');
   if(a<0||b<a) throw new Error('Jawaban penerjemah tidak terbaca. Coba tulis ulang kalimatnya.');
   const j=JSON.parse(txt.slice(a,b+1));
   const ops=(Array.isArray(j.aturan)?j.aturan:[]).map(x=>({ganti:+x.ganti||null,rule:cleanRule(x,polaNames)}));
-  return {ops,ringkasan:String(j.ringkasan||'').trim(),klarifikasi:String(j.klarifikasi||'').trim()};
+  const k=j.khusus&&j.khusus.jenis==='mpBersama'?{aktif:j.khusus.aktif!==false,inl24:+j.khusus.inl24||upCfg().inl24,inl165:+j.khusus.inl165||upCfg().inl165}:null;
+  return {ops,ringkasan:String(j.ringkasan||'').trim(),klarifikasi:String(j.klarifikasi||'').trim(),khusus:k};
 }
 async function editorDirect(){
   if(ROLE!=='editor') return false; if(ED_DIRECT!==null) return ED_DIRECT;
@@ -1336,8 +1348,8 @@ function applyRulesLocal(p){
   update();
 }
 async function sendRQ(){
-  const teks=$('rqTxt').value.trim(); if(teks.length<8){ toast('Tulis aturannya dulu, minimal satu kalimat.',true); return; }
-  const id='rq'+Date.now().toString(36);
+  let teks=$('rqTxt').value.trim(); if(teks.length<8){ toast('Tulis aturannya dulu, minimal satu kalimat.',true); return; }
+  const id='rq'+Date.now().toString(36), reply=RQ_REPLY; if(reply) teks=`Jawaban klarifikasi untuk permintaan "${reply.teks}" (catatan sebelumnya: ${reply.hasil}): ${teks}`;
   if(!SAMPLE||!canEditUI()){ // penerjemah tidak tersedia di tampilan ini → cara lama (diproses Claude kemudian)
     const direct=ROLE==='owner'&&LIVE;
     if(await submit('rulereq',{teks,id},'Permintaan aturan: '+teks.slice(0,120),'Permintaan aturan terkirim.')){ $('rqTxt').value=''; if(!direct){ PEND_RQ.push({id,teks}); renderRQ(); } }
@@ -1348,18 +1360,19 @@ async function sendRQ(){
   catch(e){ busy(false); btn.disabled=false;
     if(e&&e.code==='not_granted'){ SAMPLE=null; toast('Izin penerjemah ditolak. Permintaan dikirim dengan cara lama.',true); return sendRQ(); }
     toast('Gagal menerjemahkan: '+((e&&e.message)||e),true); return; }
-  const status=tr.ops.length?'Diterjemahkan':'Perlu klarifikasi';
+  const K=tr.khusus, status=tr.ops.length||K?'Diterjemahkan':'Perlu klarifikasi';
   const base=applyRuleOps(ST.rules,tr.ops);
-  const hasil=tr.ops.length?base.used.map(i=>ruleText(base.rules[i],i)).join(' · ')+(tr.ringkasan?' — '+tr.ringkasan:''):tr.klarifikasi||'Permintaan belum bisa diterjemahkan.';
-  const p={teks,id,ops:tr.ops,status,hasil:hasil.slice(0,1500)};
+  const hasil=K?`Aturan MP bersama ${K.aktif?'diaktifkan':'dimatikan'}: Inline MG 24 = ${K.inl24} MP, MG 16,5 = ${K.inl165} MP; MP GC Tissue dikurangi MP Inline selama Inline jalan. Disimpan di Alur_Proses L3:P3.`+(tr.ringkasan?' — '+tr.ringkasan:''):tr.ops.length?base.used.map(i=>ruleText(base.rules[i],i)).join(' · ')+(tr.ringkasan?' — '+tr.ringkasan:''):tr.klarifikasi||'Permintaan belum bisa diterjemahkan.';
+  const p={teks,id,ops:tr.ops,status,hasil:hasil.slice(0,1500),replyTo:reply?reply.id:null};
   try{
-    if(ROLE==='owner'&&LIVE){ busy(true,'Menyimpan aturan ke Google Sheet…'); await APPLY.rules(p,'Pemilik dashboard'); await load(); }
-    else if(await editorDirect()){ busy(true,'Menyimpan aturan ke Google Sheet…'); const who=await whoName(MYID); await APPLY.rules(p,who); applyRulesLocal(Object.assign({whoLocal:who},p)); }
+    if(K){ ST.upCfg=Object.assign({},upCfg(),{share:K.aktif,inl24:K.inl24,inl165:K.inl165}); }
+    if(ROLE==='owner'&&LIVE){ busy(true,'Menyimpan aturan ke Google Sheet…'); await APPLY.rules(p,'Pemilik dashboard'); if(K) await APPLY.alur({alur:(ST.alur||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:ST.upCfg,rqs:shareReqs().map(r=>({id:r.id,status:'Diterjemahkan',note:hasil.slice(0,900)}))},'Pemilik dashboard'); await load(); }
+    else if(await editorDirect()){ busy(true,'Menyimpan aturan ke Google Sheet…'); const who=await whoName(MYID); await APPLY.rules(p,who); if(K) await APPLY.alur({alur:(ST.alur||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:ST.upCfg,rqs:shareReqs().map(r=>({id:r.id,status:'Diterjemahkan',note:hasil.slice(0,900)}))},who); applyRulesLocal(Object.assign({whoLocal:who},p)); }
     else { if(!DB) throw new Error('Penyimpanan dashboard tidak tersedia di tampilan ini.');
       await DB.collection('queue').add({type:'rules',payload:JSON.stringify(p),summary:'Aturan: '+teks.slice(0,120),by:MYID||'',at:Date.now(),status:'pending'});
       applyRulesLocal(Object.assign({whoLocal:'Anda'},p)); }
-    $('rqTxt').value='';
-    toast(status==='Diterjemahkan'?'Aturan diterapkan: '+base.used.map(i=>'#'+(i+1)).join(', ')+'.':'Perlu klarifikasi: '+tr.klarifikasi, status!=='Diterjemahkan');
+    $('rqTxt').value=''; rqReply(null);
+    toast(K?'Aturan MP bersama '+(K.aktif?'aktif':'dimatikan')+'.':status==='Diterjemahkan'?'Aturan diterapkan: '+base.used.map(i=>'#'+(i+1)).join(', ')+'.':'Perlu klarifikasi: '+tr.klarifikasi, status!=='Diterjemahkan');
   }catch(e){ const [t,x]=e.code==='stale'?['Data berubah',e.message]:errText(e); toast(t+': '+x,true); }
   busy(false); btn.disabled=false;
 }
@@ -2663,7 +2676,7 @@ const APPLY={
     const rows=[['Alur proses folding · supply terdekat'],['Diisi dari dashboard (menu Alur Proses). Sumber: Sheeter / PH / Stok. Kunci = nama program (cocok sebagian), kode item, atau PO|Item. Tanpa aturan: item dengan tissue di Master PH (atau Sugar Paper) → PH, lainnya → Sheeter. B3 kosong = Master PH.'],
       ['Sumber PH (link Sheet)',c.phId||'','Tab!rentang',c.phRange||'','Jeda (jam)',+c.jeda||0,'Target gap (hari)',+c.gap||0,'Estimasi PH (hari)',+c.phLead||0,'MP bersama Inline↔Tissue',c.share?'YA':'TIDAK','MP Inline MG 24',+c.inl24||0,'MP Inline MG 16,5',+c.inl165||0],
       ['Kunci','Jenis','Sumber','Catatan','Diubah','Oleh']].concat(p.alur.map(a=>[a.key,a.jenis||'Program',a.src,a.note||'',now,who||'-']));
-    if(p.rq){ const r=(fresh.ruleReqs||[]).find(x=>x.id===p.rq.id); if(r) reqs.push(upd('Permintaan_Aturan',r.row,4,[[p.rq.status,p.rq.note]])); }
+    (p.rqs||(p.rq?[p.rq]:[])).forEach(q=>{ const r=(fresh.ruleReqs||[]).find(x=>x.id===q.id); if(r) reqs.push(upd('Permintaan_Aturan',r.row,4,[[q.status,q.note]])); });
     reqs.push(upd('Alur_Proses',1,1,rows),logReq('Jalur supply hulu',p.alur.length,p.alur.map(a=>a.key+'→'+a.src).join('; ').slice(0,400),who));
     await write(reqs); },
   async scenario(p,who){
@@ -2859,6 +2872,7 @@ const APPLY={
     used.forEach(i=>{ const r=rules[i]; reqs.push(upd('Aturan_Jadwal',5+i,2,[[!!r.aktif,r.nama||'',r.lini||'',r.cust||'',r.po||'',r.item||'',r.packing||'',r.program||'',
       blank(r.dari)?'':+r.dari,blank(r.sd)?'':+r.sd,r.pola||'',blank(r.mp)?'':+r.mp,blank(r.eff)?'':+r.eff,blank(r.setup)?'':+r.setup]])); });
     reqs.push({appendCells:{sheetId:sid,rows:[{values:[cv({date:Date.now()}),cv(who||'-'),cv(p.teks),cv(p.status||'Diterjemahkan'),cv(p.hasil||''),cv(p.id)]}],fields:'userEnteredValue'}});
+    if(p.replyTo){ const o=(fresh.ruleReqs||[]).find(x=>x.id===p.replyTo); if(o) reqs.push(upd('Permintaan_Aturan',o.row,4,[[p.status==='Diterjemahkan'?'Diterjemahkan':'Dijawab',(p.status==='Diterjemahkan'?'Dijawab & diterjemahkan: ':'Dijawab, masih perlu klarifikasi: ')+(p.hasil||'').slice(0,800)]])); }
     reqs.push(logReq('Aturan dari kalimat',used.length,(p.teks+' → '+(p.hasil||'')).slice(0,500),who));
     await write(reqs);
   },
@@ -3158,8 +3172,8 @@ function renderShare(){ const el=$('msCard'); if(!el||!SIM) return; const cfg=up
   const fin=(R,L)=>{ const x=R.filter(r=>r.q.lini===L&&r.q.sisa>0&&r.dur>0); return x.length?Math.max(...x.map(r=>r.end)):null; }, late=(R,L)=>R.filter(r=>r.q.lini===L&&r.q.sisa>0&&r.sw&&r.end>r.sw).length;
   const inl=B.filter(r=>r.q.lini==='INLINE'&&r.q.sisa>0&&r.dur>0), red=B.filter(r=>r.red).length;
   const fA=fin(A,'GC TISSUE'), fB=fin(B,'GC TISSUE'), dd=fA&&fB?(fB-fA)/DAY:0;
-  const rq=(D.ruleReqs||[]).find(x=>x.id==='rqmxcnwgom');
-  el.innerHTML=`<div class="ms-h"><div><small>Aturan siap dikonfirmasi${rq?` · dari permintaan ${esc(rq.at?fDS(parseDT(rq.at)):'')}`:''}</small><b>MP bersama Inline ↔ GC Tissue</b></div><span class="pill ${saved?'ok':on?'warn':'info'}">${saved?'Aktif (tersimpan)':on?'Aktif di simulasi · belum disimpan':'Menunggu konfirmasi'}</span></div>
+  const rqs=shareReqs(), rq=rqs[0];
+  el.innerHTML=`<div class="ms-h"><div><small>Aturan siap dikonfirmasi${rqs.length?` · menjawab ${rqs.length} permintaan (${rqs.map(r=>esc(r.at?fDS(parseDT(r.at)).slice(0,6):'')).join(', ')})`:''}</small><b>MP bersama Inline ↔ GC Tissue</b></div><span class="pill ${saved?'ok':on?'warn':'info'}">${saved?'Aktif (tersimpan)':on?'Aktif di simulasi · belum disimpan':'Menunggu konfirmasi'}</span></div>
     <div class="ms-b"><div class="ms-rule"><p>Saat lini <b>Inline</b> jalan, MP-nya diambil dari GC Tissue:</p>
       <div class="ms-in"><label>Material sheeter MG 24 <span><input type="number" min="1" step="1" id="msA" value="${esc(v.inl24)}" ${ed?'':'disabled'}> MP</span></label><label>Material MG 16,5 <span><input type="number" min="1" step="1" id="msB" value="${esc(v.inl165)}" ${ed?'':'disabled'}> MP</span></label></div>
       <p class="mini">MP GC Tissue = MP lini − MP Inline selama jam Inline berjalan (minimal 1). Material dibaca dari Master_Item (lebar setelah "/": 24 atau 16,5). Isian MP khusus per baris tetap menang.</p></div>
@@ -3172,9 +3186,9 @@ function renderShare(){ const el=$('msCard'); if(!el||!SIM) return; const cfg=up
   $('msA').onchange=$('msB').onchange=()=>{ MS_EDIT=rd(); renderShare(); };
   const tr=$('msTry'); if(tr) tr.onclick=()=>{ ST.upCfg=Object.assign({},cfg,rd(),{share:true}); MS_EDIT=null; update(); toast('Aturan MP bersama dipakai di simulasi. Konfirmasi untuk menyimpannya.'); };
   $('msOk').onclick=async()=>{ const c=Object.assign({},cfg,rd(),{share:true});
-    if(!await ask('Aktifkan aturan MP bersama?',`<p>Inline MG 24 = <b>${c.inl24} MP</b>, MG 16,5 = <b>${c.inl165} MP</b>; MP GC Tissue dikurangi MP Inline selama Inline jalan.</p><p class="mini">Disimpan ke tab Alur_Proses (L3:P3)${rq?' dan permintaan 7 Des ditandai Diterjemahkan':''}.</p>`)) return;
+    if(!await ask('Aktifkan aturan MP bersama?',`<p>Inline MG 24 = <b>${c.inl24} MP</b>, MG 16,5 = <b>${c.inl165} MP</b>; MP GC Tissue dikurangi MP Inline selama Inline jalan.</p><p class="mini">Disimpan ke tab Alur_Proses (L3:P3)${rqs.length?` dan ${rqs.length} permintaan terkait Inline ditandai Diterjemahkan`:''}.</p>`)) return;
     ST.upCfg=c; MS_EDIT=null; update();
-    submit('alur',{alur:(ST.alur||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:c,rq:rq?{id:rq.id,status:'Diterjemahkan',note:`Aturan MP bersama aktif (${fDT(Date.now())}): Inline MG 24 = ${c.inl24} MP, MG 16,5 = ${c.inl165} MP; MP GC Tissue dikurangi MP Inline selama Inline jalan. Disimpan di Alur_Proses L3:P3.`}:null},'Aturan MP bersama Inline↔Tissue','Aturan MP bersama aktif dan tersimpan.'); };
+    submit('alur',{alur:(ST.alur||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:c,rqs:rqs.map(r=>({id:r.id,status:'Diterjemahkan',note:`Aturan MP bersama aktif (${fDT(Date.now())}): Inline MG 24 = ${c.inl24} MP, MG 16,5 = ${c.inl165} MP; MP GC Tissue dikurangi MP Inline selama Inline jalan. Disimpan di Alur_Proses L3:P3.`}))},'Aturan MP bersama Inline↔Tissue','Aturan MP bersama aktif dan tersimpan.'); };
   const of=$('msOff'); if(of) of.onclick=async()=>{ const c=Object.assign({},cfg,{share:false}); if(saved){ if(!await ask('Matikan aturan MP bersama?','<p>Inline kembali memakai MP default/aturan biasa dan GC Tissue tidak dikurangi.</p>')) return; ST.upCfg=c; update();
       submit('alur',{alur:(ST.alur||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note||''})),cfg:c},'Aturan MP bersama dimatikan','Aturan MP bersama dimatikan.'); } else { ST.upCfg=c; MS_EDIT=null; update(); } };
 }
