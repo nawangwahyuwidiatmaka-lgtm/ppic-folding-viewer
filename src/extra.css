@@ -2216,3 +2216,12 @@ html.pres .snav .nb{display:none!important}
 .up-kpi>div.bad{background:var(--late-soft);border-color:transparent}.up-kpi>div.bad b{color:var(--late)}
 .up-act{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.up-act .spacer{flex:1}
 #upTbl td{max-width:220px}
+/* badge material packaging */
+.mt-b{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid transparent;font:600 11px var(--f-body);cursor:pointer;white-space:nowrap;vertical-align:middle;line-height:1.5}
+.mt-ok{background:var(--ok-soft);color:var(--ok)}.mt-wait{background:var(--warn-soft);color:var(--warn)}.mt-late,.mt-bad{background:var(--late-soft);color:var(--late)}
+.mt-b:hover{border-color:currentColor}
+.u1t td .mt-b{margin-left:0}
+#mtTbl td{max-width:260px}
+#qTbl td.ord{max-width:230px;width:230px}#qTbl .q-1{display:flex;align-items:center;min-width:0;overflow:hidden}#qTbl .q-1 .q-pg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#qTbl .q-1 .mt-b{flex:none}
+#kbfTbl td.u1w{max-width:120px}#kbfTbl td:nth-child(4){max-width:76px}#kbfTbl th,#kbfTbl td{padding-left:7px!important;padding-right:7px!important}
+.jpm-b .u1t td.mini{max-width:120px}.jpm-b .u1t td.u1w{max-width:170px}
