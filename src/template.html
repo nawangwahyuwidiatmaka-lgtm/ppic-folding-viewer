@@ -150,10 +150,10 @@ html,body{margin:0;padding:0}
 
       <section class="card" id="gantt" data-sec="gantt">
         <div class="card-h">
-          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h9M7 10h11M5 15h8M10 20h10"/></svg></span><div><h2>Gantt PO &amp; kapasitas</h2><p>Kapan tiap PO mulai dan closed di folding, dibandingkan jadwal hulu (Sheeter / PH) dan SW. Folding tidak boleh mendahului hulu; packaging tidak menahan jadwal (hasil lipat masuk Mockup), kendala tampil sebagai ⚠.</p></div></div>
+          <div class="ch-t"><span class="cic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h9M7 10h11M5 15h8M10 20h10"/></svg></span><div><h2>Gantt PO &amp; kapasitas</h2><p>Apakah MP folding cukup untuk selesai sebelum SW, dan kapan tiap PO mulai–closed dibanding jadwal Sheeter / PH.</p></div></div>
         </div>
         <div class="cr" id="gcReco"></div>
-        <div class="gc-kpi" id="gcKpi"></div>
+                <div class="gc-sh"><h3>Jadwal per PO</h3><div class="gc-kpi" id="gcKpi"></div></div>
         <div class="gc-fbar"><div class="toolbar"><select id="gcL" aria-label="Lini"><option value="">Semua lini</option><option value="GC TISSUE">GC Tissue</option><option value="GC NON TISSUE">GC Non Tissue</option><option value="INLINE">Inline</option></select><select id="gcC" aria-label="Customer"></select><select id="gcS" aria-label="Supply"><option value="">Semua supply</option><option value="Sheeter">Dari Sheeter</option><option value="PH">Dari PH</option><option value="Stok">Stok (tanpa hulu)</option></select><select id="gcR" aria-label="Status"><option value="">Semua status</option><option value="ok">Aman</option><option value="warn">Mepet</option><option value="late">Lewat SW</option><option value="hulu">Lewat SW karena hulu</option><option value="kd">Ada kendala</option></select><select id="gcSort" aria-label="Urutan"><option value="sw">Urut SW</option><option value="start">Urut mulai</option><option value="gap">Urut gap SW</option></select><input id="gcQ" type="search" placeholder="Cari PO / customer / item"><button type="button" class="btn sm" id="gcAll">Buka/tutup semua</button></div>
           <div class="gc-lg"><span><i class="lg-up sh"></i>Sheeter</span><span><i class="lg-up ph"></i>PH</span><span><i class="lg-up ph est"></i>PH estimasi</span><span><i class="lg-b ok"></i>Folding aman</span><span><i class="lg-b warn"></i>Mepet</span><span><i class="lg-b late"></i>Lewat SW</span><span><i class="lg-b hulu"></i>Lewat SW karena hulu</span><span><i class="lg-sw"></i>SW</span><span>⚠ kendala</span></div></div>
         <div class="gc-wrap"><div class="gc-head" id="gcHead"></div><div id="gcBody"></div></div>
@@ -2656,7 +2656,7 @@ const APPLY={
   async alur(p,who){ const fresh=await readSheet(); const res=await MCP.callTool(GS,'get_spreadsheet',{spreadsheetId:SHEET_ID,fields:['sheets.properties.sheetId','sheets.properties.title']},{cache:false});
     const sh=((unwrap(res.payload)||{}).sheets||[]).find(x=>x.properties.title==='Alur_Proses'), reqs=[]; let sid=sh?sh.properties.sheetId:null;
     if(sid==null){ sid=ALUR_SID; reqs.push({addSheet:{properties:{sheetId:sid,title:'Alur_Proses',gridProperties:{rowCount:400,columnCount:16,frozenRowCount:4}}}},
-        {repeatCell:{range:{sheetId:sid,startRowIndex:3,endRowIndex:4,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:.9,green:.93,blue:.98}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
+        {repeatCell:{range:{sheetId:sid,startRowIndex:3,endRowIndex:4,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:.9,green:.93,blue:.98}}},fields:'userEnteredFormat.textFormat,userEnteredFormat.backgroundColor'}},
         {repeatCell:{range:{sheetId:sid,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:1},cell:{userEnteredFormat:{textFormat:{bold:true,fontSize:13}}},fields:'userEnteredFormat.textFormat'}}); }
     IDS['Alur_Proses']=sid; const c=p.cfg||{}, now={date:Date.now()};
     reqs.push({updateCells:{range:{sheetId:sid,startRowIndex:0,endRowIndex:400,startColumnIndex:0,endColumnIndex:16},fields:'userEnteredValue'}});
@@ -3041,35 +3041,26 @@ function capPlan(){ if(!SIM||!ST) return []; const st0=withMaster(ST), cfg=upCfg
   CAP_C={k:key,v:out}; return out; }
 function capVerdict(c){ if(c.mNeed==null) return ['late','Tidak terkejar']; if(c.cur<c.mNeed) return ['late','Kurang']; if(c.cur>c.mOpt) return ['info','Berlebih']; if(c.cur<c.mOpt) return ['warn','Cukup, belum imbang'];
   return ['ok','Optimum']; }
-function renderCapReco(){ const el=$('gcReco'); if(!el) return; const C=capPlan(); if(!C.length){ el.innerHTML='<p class="mini">Belum ada item aktif.</p>'; return; }
-  const cfg=upCfg(), tgt=C[0].tgt, J=cfg.jeda, short=C.filter(c=>c.mNeed==null||c.cur<c.mNeed), over=C.filter(c=>c.mNeed!=null&&c.cur>c.mOpt), dOver=over.reduce((a,c)=>a+(c.cur-c.mOpt),0), dNeed=short.reduce((a,c)=>a+((c.mNeed??c.cur)-c.cur),0);
-  const ok=!short.length, ic=ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/><path d="M10.3 3.9L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>';
-  const head=ok?(over.length?`MP sekarang cukup untuk semua lini, dan ada kelebihan ${dOver} MP yang bisa digeser`:'MP sekarang cukup dan sudah seimbang dengan hulu'):`${short.length} lini butuh tambahan ${dNeed} MP atau lembur agar selesai sebelum SW`;
-  const sum=`<div class="cx-hero ${ok?'ok':'bad'}"><div class="cx-ic">${ic}</div><div class="cx-tx"><small>Rekomendasi kapasitas folding</small><b>${head}</b>
-      <span class="cx-chips"><span>Folding ≥ hulu + ${nf1.format(J)} jam</span><span>Target closed ≤ ${nf1.format(tgt)} hari setelah hulu (80% PO)</span><span>Sheeter + PH disimulasikan</span></span></div>
-    <div class="cx-tot">${C.map(c=>{ const [k]=capVerdict(c); return `<div class="${k}"><small>${esc(LANE_S[c.L]||c.L)}</small><b>${c.cur}<i>→</i>${c.mOpt}</b></div>`; }).join('')}</div></div>`;
-  const card=c=>{ const [k,t]=capVerdict(c), d=c.mOpt-c.cur, need=c.mNeed, mx=Math.max(c.cur,c.mOpt,need||0)*1.25||1, X=v=>Math.max(0,Math.min(100,v/mx*100));
-    const zN=need!=null?X(need):100, zO=X(Math.max(c.mOpt,need||0)), close=Math.abs(zO-zN)<14;
-    const meter=`<div class="cx-m"><div class="cx-trk"><span class="z0" style="width:${zN}%"></span>${need!=null?`<span class="z1" style="left:${zN}%;width:${Math.max(0,zO-zN)}%"></span><span class="z2" style="left:${zO}%;right:0"></span>`:''}
-        <span class="cx-pin" style="left:${X(c.cur)}%"><em style="${X(c.cur)>85?'transform:translateX(-88%)':X(c.cur)<15?'transform:translateX(-12%)':''}">Sekarang ${c.cur}</em></span></div>
-      <div class="cx-lb">${(()=>{ const tf=x=>x<12?'transform:none':x>88?'transform:translateX(-100%)':''; if(need!=null&&close) return `<span class="lo" style="left:${zO}%;${tf(zO)}">Min ≤ SW<b>${need}</b> · Optimum<b>${c.mOpt}</b></span>`;
-        return (need!=null?`<span class="ln" style="left:${zN}%;${tf(zN)}">Min ≤ SW<b>${need}</b></span>`:'')+`<span class="lo" style="left:${zO}%;${tf(zO)}">Optimum<b>${c.mOpt}</b></span>`; })()}</div></div>`;
-    const late=c.now.fix, st=[
-      ['Lewat SW (kapasitas)',late?`${late} <small>PO·item</small>`:'0',late?'late':'ok'],
-      ['Gap closed vs hulu',`${nf1.format(c.now.p80)}<i>→</i>${c.opt?nf1.format(c.opt.p80):'–'} <small>hari</small>`,c.opt&&c.opt.p80<=c.tgt?'ok':'warn'],
-      [c.ot24?'Lembur':'Alternatif lembur',c.mNeed!=null&&c.cur<c.mNeed?(c.ot24?'<small>pola 24 jam</small>':c.otNeed!=null?`${nf1.format(c.otNeed)} <small>jam/hari</small>`:'<small>&gt; '+nf1.format(Math.min(8,24-c.hDay))+' jam</small>'):'<small>tidak perlu</small>','']];
-    const notes=[]; if(c.mNeed==null) notes.push('Sampai 3× MP pun masih ada yang lewat SW: penyebabnya urutan antrean / kalender, bukan kapasitas.');
-    if(c.now.hulu) notes.push(`${c.now.hulu} PO·item lewat SW karena jadwal hulu sendiri sudah melewati SW.`);
-    if(!c.optHit&&c.opt) notes.push(`Target ${nf1.format(c.tgt)} hari tidak tercapai: dibatasi jadwal hulu / urutan.`);
-    if(c.mixed) notes.push('Ada baris dengan MP khusus; MP sekarang = MP terbanyak.');
-    return `<article class="cx-c v-${k} l-${laneRank(c.L)}"><header><span class="cx-ln"><i></i>${esc(LANE_LBL[c.L])}</span><span class="cx-v ${k}">${t}</span></header>
-      <div class="cx-big"><div><small>MP sekarang</small><b>${c.cur}</b></div><span class="cx-arr"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span><div><small>MP optimum</small><b class="o">${c.mOpt}</b></div>
-        <span class="cx-d ${d>0?'up':d<0?'dn':'eq'}">${d>0?'+'+d+' MP':d<0?'−'+(-d)+' MP':'pas'}</span></div>
-      ${meter}<div class="cx-st">${st.map(([a,b,cc])=>`<div class="${cc}"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
-      ${notes.length?`<p class="cx-n">${notes.join(' ')}</p>`:''}
-      <footer><span class="mini">${c.now.n} PO·item aktif · ${nf.format(Math.round(c.now.jam))} jam kerja</span>${c.mOpt!==c.cur?`<button type="button" class="btn sm pri" data-crap="${esc(c.L)}" data-m="${c.mOpt}" title="Isi MP ${c.mOpt} di semua baris aktif lini ini (skenario simulasi, belum disimpan)">Coba ${c.mOpt} MP</button>`:''}</footer></article>`; };
-  el.innerHTML=sum+`<div class="cx-g">${C.map(card).join('')}</div><div class="cx-lg"><span><i class="z0"></i>MP di sini: ada PO lewat SW</span><span><i class="z1"></i>Selesai ≤ SW, tapi closed > ${nf1.format(tgt)} hari setelah hulu</span><span><i class="z2"></i>Seimbang dengan hulu</span><span><i class="pin"></i>MP sekarang</span></div>`;
-  el.querySelectorAll('[data-crap]').forEach(b=>b.onclick=()=>{ const L=b.dataset.crap, m=+b.dataset.m; ST.queue.forEach(q=>{ if(q.lini===L&&q.sisa>0) q.mp=m; }); update(); toast(`Simulasi: ${LANE_LBL[L]} memakai ${m} MP. Simpan dari Antrean / Parameter bila sudah sesuai.`); }); }
+function renderCapReco(){ const el=$('gcReco'); if(!el) return; const C=capPlan(); if(!C.length){ el.innerHTML=''; return; }
+  const cfg=upCfg(), tgt=C[0].tgt, fixed=c=>cfg.share&&c.L==='INLINE';
+  const short=C.filter(c=>!fixed(c)&&(c.mNeed==null||c.cur<c.mNeed)), over=C.filter(c=>!fixed(c)&&c.mNeed!=null&&c.cur>c.mOpt);
+  const ok=!short.length, dOver=over.reduce((a,c)=>a+(c.cur-c.mOpt),0), dNeed=short.reduce((a,c)=>a+((c.mNeed??c.cur)-c.cur),0);
+  const head=ok?(over.length?`MP cukup: semua PO selesai sebelum SW. Kelebihan ${dOver} MP bisa digeser tanpa membuat closed folding tertinggal dari hulu.`:'MP cukup dan sudah seimbang dengan jadwal hulu.')
+    :`Kurang MP: ${short.map(c=>LANE_S[c.L]||c.L).join(', ')} butuh +${dNeed} MP (atau lembur) agar selesai sebelum SW.`;
+  const meter=c=>{ const need=c.mNeed, mx=Math.max(c.cur,c.mOpt,need||0)*1.25||1, X=v=>Math.max(0,Math.min(100,v/mx*100)), zN=need!=null?X(need):100, zO=X(Math.max(c.mOpt,need||0));
+    return `<div class="cz-m" title="Arsir merah: MP segini ada PO lewat SW · kuning: ≤ SW tapi closed > ${nf1.format(tgt)} hari setelah hulu · hijau: seimbang hulu · garis hitam: MP sekarang"><span class="z0" style="width:${zN}%"></span>${need!=null?`<span class="z1" style="left:${zN}%;width:${Math.max(0,zO-zN)}%"></span><span class="z2" style="left:${zO}%;right:0"></span>`:''}<i style="left:${X(c.cur)}%"></i></div>`; };
+  const row=c=>{ const fx=fixed(c), [k,t]=fx?['ok','Sesuai aturan']:capVerdict(c), d=c.mOpt-c.cur, sel=$('gcL').value===c.L;
+    const lem=c.mNeed!=null&&c.cur<c.mNeed?(c.ot24?'pola 24 jam':c.otNeed!=null?nf1.format(c.otNeed)+' jam/hari':'> '+nf1.format(Math.min(8,24-c.hDay))+' jam'):'–';
+    return `<tr class="${sel?'on':''}" data-czl="${esc(c.L)}" title="Klik untuk menampilkan lini ini di Gantt"><td><span class="cz-ln l-${laneRank(c.L)}"><i></i>${esc(LANE_LBL[c.L])}</span></td>
+      <td class="num"><b>${c.cur}</b>${fx?'':`<span class="cz-ar">→</span><b class="cz-o ${k}">${c.mOpt}</b><span class="cz-d ${d>0?'up':d<0?'dn':''}">${d>0?'+'+d:d<0?d:'±0'}</span>`}</td>
+      <td>${fx?`<span class="mini">MP Inline ditetapkan aturan material (MG 24 = ${cfg.inl24}, MG 16,5 = ${cfg.inl165}) dan dipinjam dari GC Tissue</span>`:meter(c)}</td>
+      <td class="r num">${fx?'–':c.mNeed??'–'}</td><td class="r num ${c.now.fix?'neg':''}">${c.now.fix}${c.now.hulu?` <small title="lewat SW karena jadwal hulu">+${c.now.hulu} hulu</small>`:''}</td>
+      <td class="r num">${nf1.format(c.now.p80)}${fx||!c.opt?'':` → ${nf1.format(c.opt.p80)}`} <small>hr</small></td><td class="r num">${lem}</td>
+      <td><span class="pill ${k}">${t}</span></td><td class="r">${!fx&&c.mOpt!==c.cur?`<button type="button" class="btn sm" data-crap="${esc(c.L)}" data-m="${c.mOpt}" title="Isi MP ${c.mOpt} di semua baris aktif lini ini (simulasi, belum disimpan)">Coba ${c.mOpt}</button>`:''}</td></tr>`; };
+  el.innerHTML=`<div class="cz-h ${ok?'ok':'bad'}"><span class="cz-ic">${ok?'✓':'!'}</span><b>${head}</b><span class="cz-as"><span class="cz-lg"><i class="z0"></i>MP ini: ada PO lewat SW <i class="z1"></i>≤ SW, closed &gt; ${nf1.format(tgt)} hr setelah hulu <i class="z2"></i>seimbang hulu <i class="pn"></i>MP sekarang</span></span></div>
+    <table class="cz"><thead><tr><th>Lini</th><th>MP sekarang → optimum</th><th>Peta MP</th><th class="r">Min. ≤ SW</th><th class="r">Lewat SW</th><th class="r" title="80% PO closed paling lambat sekian hari setelah hulu selesai">Closed vs hulu</th><th class="r">Lembur</th><th>Status</th><th></th></tr></thead><tbody>${C.map(row).join('')}</tbody></table>`;
+  el.querySelectorAll('[data-czl]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('button')) return; const v=tr.dataset.czl; $('gcL').value=$('gcL').value===v?'':v; renderGantt(); });
+  el.querySelectorAll('[data-crap]').forEach(b=>b.onclick=()=>{ const L=b.dataset.crap, m=+b.dataset.m; ST.queue.forEach(q=>{ if(q.lini===L&&q.sisa>0) q.mp=m; }); update(); toast(`Simulasi: ${LANE_LBL[L]} memakai ${m} MP. Simpan dari Antrean bila sudah sesuai.`); }); }
 
 /* ---- Gantt per PO ---- */
 function gcTipShow(e,html){ const t=$('gcTip'); t.innerHTML=html; t.hidden=false; const W=t.offsetWidth, H=t.offsetHeight; let x=e.clientX+14, y=e.clientY+14;
@@ -3084,8 +3075,8 @@ function renderGantt(){ if(!SIM||!$('gcBody')) return; GC_STALE=false; renderCap
   const srt=$('gcSort').value; L.sort(srt==='start'?(a,b)=>a.fs-b.fs:srt==='gap'?(a,b)=>(a.gapSw??1e9)-(b.gapSw??1e9):(a,b)=>(a.sw||9e15)-(b.sw||9e15)||a.fs-b.fs);
   const ok=all.filter(g=>rk(g)==='ok'||rk(g)==='warn'||rk(g)==='kd').length, late=all.filter(g=>rk(g)==='late').length, hl=all.filter(g=>rk(g)==='hulu').length;
   const gu=all.filter(g=>g.gapUp!=null).map(g=>g.gapUp).sort((a,b)=>a-b), med=gu.length?gu[Math.floor((gu.length-1)/2)]:null;
-  $('gcKpi').innerHTML=[['PO aktif',all.length,''],['Selesai sebelum SW',ok,'ok'],['Lewat SW (kapasitas/urutan)',late,late?'late':''],['Lewat SW karena hulu',hl,hl?'warn':''],['Median gap closed vs hulu',med==null?'–':nf1.format(med)+' hari','']]
-    .map(([a,b,c],i)=>`<div class="gk ${c}"><span class="gk-i"><svg viewBox="0 0 24 24">${GK_IC[i]}</svg></span><div><small>${a}</small><b>${b}</b></div></div>`).join('');
+  $('gcKpi').innerHTML=[['PO aktif',all.length,''],['selesai ≤ SW',ok,'ok'],['lewat SW',late,late?'late':''],['lewat SW karena hulu',hl,hl?'warn':''],['median closed setelah hulu',med==null?'–':nf1.format(med)+' hr','']]
+    .map(([a,b,c])=>`<span class="gq ${c}"><b>${b}</b>${a}</span>`).join('');
   if(!L.length){ $('gcHead').innerHTML=''; $('gcBody').innerHTML='<div class="gc-empty">Tidak ada PO yang cocok dengan saringan.</div>'; return; }
   const t0=dayStart(Math.min(parseDT(ST.params.start)||Date.now(),...L.map(g=>g.fs))), t1=addDays(dayStart(Math.max(...L.map(g=>Math.max(g.fe,g.sw||0,g.ue||0)))),3), span=t1-t0;
   const x=t=>Math.max(0,Math.min(100,(t-t0)/span*100)), w=(a,b)=>Math.max(.35,x(b)-x(a));
@@ -3112,7 +3103,7 @@ function renderGantt(){ if(!SIM||!$('gcBody')) return; GC_STALE=false; renderCap
   $('gcBody').querySelectorAll('[data-gpd]').forEach(a=>a.onclick=e=>{ e.preventDefault(); isOpenPO(a.dataset.gpd); });
   $('gcBody').querySelectorAll('.gc-t').forEach(t=>{ t.onmousemove=e=>gcTipShow(e,t.dataset.tip); t.onmouseleave=()=>$('gcTip').hidden=true; });
   $('gcNote').textContent=`${L.length} PO ditampilkan · arsir = jadwal hulu (Sheeter / PH), batang = folding, ◆ = SW, garis merah = hari ini. Jeda hulu → folding ${nf1.format(cfg.jeda)} jam.`; }
-['gcL','gcC','gcR','gcS','gcSort'].forEach(id=>{ const e=$(id); if(e) e.onchange=renderGantt; }); if($('gcQ')) $('gcQ').oninput=renderGantt;
+['gcC','gcR','gcS','gcSort'].forEach(id=>{ const e=$(id); if(e) e.onchange=renderGantt; }); if($('gcL')) $('gcL').onchange=()=>{ CAP_C.k=CAP_C.k; renderGantt(); }; if($('gcQ')) $('gcQ').oninput=renderGantt;
 if($('gcAll')) $('gcAll').onclick=()=>{ const any=GC_OPEN.size>0; GC_OPEN=new Set(); if(!any) ganttPOs(SIM.rows).forEach(g=>GC_OPEN.add(g.po)); renderGantt(); };
 
 /* ---- Alur proses: jalur supply terdekat per program / item ---- */
