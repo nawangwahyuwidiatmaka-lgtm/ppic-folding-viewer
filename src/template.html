@@ -34,7 +34,7 @@ html,body{margin:0;padding:0}
 <header class="top">
   <div class="top-in">
     <button type="button" class="sbtn burger" id="sideTg" aria-label="Buka menu">☰</button>
-    <div class="ph"><span class="ph-ey" id="phEy" hidden></span><h1 id="phT">Ringkasan</h1><small id="phS">Planning dan controlling folding · terhubung ke Google Sheet Master Folding</small></div>
+    <div class="ph"><span class="ph-ey" id="phEy" hidden></span><h1 id="phT">Ringkasan</h1><span class="sec-all" id="secAll" hidden><button type="button" class="sec-tg" data-all="1">▾ Buka semua section</button><button type="button" class="sec-tg" data-all="0">▸ Tutup semua section</button></span><small id="phS">Planning dan controlling folding · terhubung ke Google Sheet Master Folding</small></div>
     <span class="spacer"></span>
     <span class="asof"><span class="live" id="liveDot"></span><span id="srcTxt">Memuat data…</span> · <span id="scen">Sesuai Sheet</span></span>
   </div>
@@ -977,7 +977,7 @@ function update(){
   const diffs=diffInfo();
   $('chgCount').textContent=diffs.length?diffs.length+' perubahan':'Sesuai Sheet'; $('chgCount').className='xl'+(diffs.length?' changed':'');
   $('scen').textContent=diffs.length?'Skenario simulasi':'Sesuai Sheet'; $('liveDot').className='live'+(diffs.length?' chg':'');
-  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderSales(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderReady(); renderIKH(); renderHarga(); renderTBA(); renderDummy(); renderRQ(); renderCap(); renderDaily(); renderRules(); secIcons(); if(CUR_SEC==='aturan') renderShare(); GC_STALE=AL_STALE=true; if(CUR_SEC==='gantt'){ renderMP(); renderGantt(); } if(CUR_SEC==='alur') renderAlur(); navBadges(diffs);
+  renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderSales(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderReady(); renderIKH(); renderHarga(); renderTBA(); renderDummy(); renderRQ(); renderCap(); renderDaily(); renderRules(); secIcons(); sectionToggles(); if(CUR_SEC==='aturan') renderShare(); GC_STALE=AL_STALE=true; if(CUR_SEC==='gantt'){ renderMP(); renderGantt(); } if(CUR_SEC==='alur') renderAlur(); navBadges(diffs);
 }
 function navBadges(diffs){ const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; e.hidden=!v; e.textContent=v||''; e.classList.toggle('bad',!!bad); };
   try{ const pos=poSummary(SIM.rows,ST.params).filter(p=>p.status!=='CLOSED'), late=pos.filter(p=>p.risk==='Terlambat'||p.risk==='Tertahan kendala').length;
@@ -3010,11 +3010,11 @@ const SEC_SUB={ringkasan:'Planning dan controlling folding · terhubung ke Googl
 function sumFit(){ const t=document.querySelector('header.top'); if(t) document.documentElement.style.setProperty('--toph',t.offsetHeight+'px'); }
 addEventListener('resize',sumFit);
 function showSec(id,noScroll){ if(id==='kendala') id='kesiapan'; const a=document.querySelector(`#snav a[href="#${id}"]`); if(!a||a.hidden) id='ringkasan';
-  CUR_SEC=id; document.body.dataset.sec=id; sumFit(); if(typeof secIcons==='function') try{ secIcons(); }catch(e){} document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
+  CUR_SEC=id; document.body.dataset.sec=id; sumFit(); if(typeof secIcons==='function') try{ secIcons(); sectionToggles(); }catch(e){} document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
   document.querySelectorAll('#snav a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
   const sec=id==='ringkasan'?null:$(id), h=sec&&sec.querySelector('.card-h h2'), p=sec&&sec.querySelector('.card-h p');
   { const na=document.querySelector(`#snav a[href="#${id}"]`), gh=na&&document.querySelector(`#snav .snav-h[data-g="${na.dataset.g}"]`), ey=$('phEy'); if(ey){ ey.textContent=gh?gh.textContent:''; ey.hidden=!gh; } }
-  $('phT').textContent=h?h.textContent:(document.querySelector(`#snav a[href="#${id}"] span`)||{}).textContent||'Ringkasan';
+  $('phT').textContent=((document.querySelector(`#snav a[href="#${id}"] span`)||{}).textContent)||(h?h.textContent:'')||'Ringkasan';
   $('phS').textContent=SEC_SUB[id]||''; $('phS').hidden=!SEC_SUB[id];
   document.querySelectorAll('.card.sec-main').forEach(c=>c.classList.remove('sec-main')); if(sec&&sec.classList.contains('card')) sec.classList.add('sec-main');
   sideOpen(false); if(!noScroll) scrollTo({top:0});
@@ -3083,7 +3083,7 @@ function renderCapReco(){ const el=$('gcReco'); if(!el) return; const C=capPlan(
       <td><span class="pill ${k}">${t}</span></td><td class="r">${!fx&&c.mOpt!==c.cur?`<button type="button" class="btn sm" data-crap="${esc(c.L)}" data-m="${c.mOpt}" title="Isi MP ${c.mOpt} di semua baris aktif lini ini (simulasi, belum disimpan)">Coba ${c.mOpt}</button>`:''}</td></tr>`; };
   el.innerHTML=`<div class="cz-h ${ok?'ok':'bad'}"><span class="cz-ic">${ok?'✓':'!'}</span><b>${head}</b><span class="cz-as"><span class="cz-lg"><i class="z0"></i>MP ini: ada PO lewat SW <i class="z1"></i>≤ SW, closed &gt; ${nf1.format(tgt)} hr setelah hulu <i class="z2"></i>seimbang hulu <i class="pn"></i>MP sekarang</span></span></div>
     <table class="cz"><thead><tr><th>Lini</th><th>MP sekarang → optimum</th><th>Peta MP</th><th class="r">Min. ≤ SW</th><th class="r">Lewat SW</th><th class="r" title="80% PO closed paling lambat sekian hari setelah hulu selesai">Closed vs hulu</th><th class="r">Lembur</th><th>Status</th><th></th></tr></thead><tbody>${C.map(row).join('')}</tbody></table>`;
-  el.querySelectorAll('[data-czl]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('button')) return; const v=tr.dataset.czl; $('gcL').value=$('gcL').value===v?'':v; renderGantt(); $('gantt').scrollIntoView({behavior:'smooth',block:'start'}); });
+  el.querySelectorAll('[data-czl]').forEach(tr=>tr.onclick=e=>{ if(e.target.closest('button')) return; const v=tr.dataset.czl; $('gcL').value=$('gcL').value===v?'':v; secOpen('gantt'); renderGantt(); $('gantt').scrollIntoView({behavior:'smooth',block:'start'}); });
   el.querySelectorAll('[data-crap]').forEach(b=>b.onclick=()=>{ const L=b.dataset.crap, m=+b.dataset.m; ST.queue.forEach(q=>{ if(q.lini===L&&q.sisa>0) q.mp=m; }); update(); toast(`Simulasi: ${LANE_LBL[L]} memakai ${m} MP. Simpan dari Antrean bila sudah sesuai.`); }); }
 
 /* ---- Gantt per PO: 4 tampilan (peta PO × semua lini, PO › item × lini, lini › PO › item, ringkas per lini) ---- */
@@ -3274,6 +3274,22 @@ function renderMP(){ if(!SIM||!$('mpScen')) return; renderCapReco(); const C=cap
       <tbody>${rows.map(curveRow).join('')}${otRows?`<tr class="sep"><td colspan="8">Alternatif lembur dengan MP sekarang</td></tr>${otRows}`:''}</tbody></table></div></div>`; };
   $('mpScen').innerHTML=C.map(tbl).join('')||'';
 }
+
+/* ---- Buka / tutup section (card berpenanda biru) ---- */
+const SEC_K='pcbf_tutup'; let SEC_CLOSED=new Set(); try{ SEC_CLOSED=new Set(JSON.parse(localStorage.getItem(SEC_K)||'[]')); }catch(e){}
+const secSave=()=>{ try{ localStorage.setItem(SEC_K,JSON.stringify([...SEC_CLOSED])); }catch(e){} };
+function secSet(c,closed,noRender){ if(!c||!c.id) return; c.classList.toggle('sec-closed',closed); closed?SEC_CLOSED.add(c.id):SEC_CLOSED.delete(c.id); secSave();
+  const b=c.querySelector(':scope>.card-h>.sec-tg'); if(b){ b.setAttribute('aria-expanded',String(!closed)); b.innerHTML=`<span class="st-i">${closed?'▸':'▾'}</span><span class="st-t">${closed?'buka':'tutup'}</span>`; b.title=closed?'Buka section':'Tutup section'; }
+  if(!closed&&!noRender){ try{ if(CUR_SEC==='gantt'){ renderMP(); renderGantt(); } }catch(e){} setTimeout(()=>dispatchEvent(new Event('resize')),30); } }
+function sectionToggles(){ document.querySelectorAll('.card').forEach(c=>{ if(c.parentElement&&c.parentElement.closest('.card,dialog,[role=dialog],.rail,aside,.dlg,.modal,.drawer')) return;
+    const hd=c.querySelector(':scope>.card-h'), h=hd&&hd.querySelector('h2'); if(!hd||!h||!c.id||hd.querySelector(':scope>.sec-tg')) return;
+    const b=document.createElement('button'); b.type='button'; b.className='sec-tg'; b.setAttribute('aria-controls',c.id); hd.appendChild(b);
+    b.onclick=e=>{ e.stopPropagation(); secSet(c,!c.classList.contains('sec-closed')); };
+    h.classList.add('sec-click'); h.onclick=e=>{ if(e.target.closest('a,button,input,select,textarea')) return; secSet(c,!c.classList.contains('sec-closed')); };
+    secSet(c,SEC_CLOSED.has(c.id),true); });
+  const cards=[...document.querySelectorAll('.card')].filter(c=>c.dataset.sec===CUR_SEC&&c.querySelector(':scope>.card-h>.sec-tg')); const sa=$('secAll'); if(sa) sa.hidden=cards.length<2; }
+document.querySelectorAll('#secAll [data-all]').forEach(b=>b.onclick=()=>{ const open=b.dataset.all==='1'; document.querySelectorAll('.card').forEach(c=>{ if(c.dataset.sec===CUR_SEC&&c.querySelector(':scope>.card-h>.sec-tg')) secSet(c,!open,true); }); if(open){ try{ update(); }catch(e){} setTimeout(()=>dispatchEvent(new Event('resize')),30); } });
+function secOpen(id){ const c=$(id); if(c&&c.classList.contains('sec-closed')) secSet(c,false); }
 /* ======================= PENCARIAN GLOBAL ======================= */
 /* ======================= PENCARIAN GLOBAL + INTISARI ======================= */
 const LANE_C={'GC TISSUE':'#2557e6','GC NON TISSUE':'#0f9a8a','INLINE':'#7c3aed'}, LANE_S={'GC TISSUE':'TIS','GC NON TISSUE':'NT','INLINE':'INL'};
