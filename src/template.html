@@ -26,6 +26,7 @@ html,body{margin:0;padding:0}
     <button type="button" class="sbtn warn" id="bReset" title="Kembalikan simulasi ke data Sheet">↺ <span class="bt">Reset ke data Sheet</span></button>
     <button type="button" class="sbtn" id="bTheme" aria-label="Ganti mode terang/gelap" title="Ganti mode terang/gelap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg> <span class="bt">Mode terang/gelap</span></button>
     <button type="button" class="sbtn" id="bTh4" aria-pressed="false" title="Coba tampilan baru yang lebih rapi. Hanya di browser ini; data tidak berubah."><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> <span class="bt">Tema baru (pratinjau)</span></button>
+    <button type="button" class="sbtn" id="bPres" title="Tampilan bersih untuk diperlihatkan ke manajemen / customer (Esc untuk keluar)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M10 8.5l4 1.5-4 1.5z" fill="currentColor"/></svg> <span class="bt">Mode presentasi</span></button>
   </div>
   <div class="side-foot"><button type="button" class="side-mini-b" id="sideMini" title="Ciutkan / lebarkan menu">« <span class="bt">Ciutkan menu</span></button><small>Terhubung ke Google Sheets</small></div>
 </aside>
@@ -33,6 +34,7 @@ html,body{margin:0;padding:0}
 <div class="rail-scrim" id="railScrim" hidden></div>
 <div class="appmain">
 <header class="top">
+  <div class="pres-bar" id="presBar" hidden><span class="pb-brand"><span class="pb-logo"><img src="__LOGO__" alt="Logo IGP"></span><span class="pb-tt"><b>Folding Control Board</b><small>PPIC · IGP Sleman</small></span></span><nav class="pb-tabs" id="pbTabs" aria-label="Halaman presentasi"></nav><span class="pb-asof" id="pbAsof"></span><button type="button" class="pb-x" id="pbX" title="Keluar dari mode presentasi (Esc)">Keluar <kbd>Esc</kbd></button></div>
   <div class="top-in">
     <button type="button" class="sbtn burger" id="sideTg" aria-label="Buka menu">☰</button>
     <div class="ph"><span class="ph-ey" id="phEy" hidden></span><h1 id="phT">Ringkasan</h1><span class="sec-all" id="secAll" hidden><button type="button" class="sec-tg" data-all="1">▾ Buka semua section</button><button type="button" class="sec-tg" data-all="0">▸ Tutup semua section</button></span><small id="phS">Planning dan controlling folding · terhubung ke Google Sheet Master Folding</small></div>
@@ -46,11 +48,11 @@ html,body{margin:0;padding:0}
 </header>
 <div class="wrap">
 <div class="sum" data-sec="ringkasan">
-<div class="hero" data-sec="ringkasan"><div class="hero-hd" id="heroHd"></div><div class="hero-in" id="hero"></div></div>
-  <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p><div class="ap" id="apBox" hidden><div class="ap-h">Action plan</div><ol class="ap-l" id="apList"></ol></div></section>
-    <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"></section>
+<div class="hero" data-sec="ringkasan"><div class="hero-hd" id="heroHd"></div><div class="hero-in" id="hero"><div class="ht sk"><i></i><i></i><i></i></div><div class="ht sk"><i></i><i></i><i></i></div><div class="ht sk"><i></i><i></i><i></i></div><div class="ht sk"><i></i><i></i><i></i></div></div></div>
+  <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede"><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l" style="width:62%"></span><span class="sr-only">Memuat data dari Google Sheet…</span></p><p class="ld-delta" id="ldDelta" hidden></p><div class="ap" id="apBox" hidden><div class="ap-h">Action plan</div><ol class="ap-l" id="apList"></ol></div></section>
+    <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div><div class="kpi sk"><i></i><i></i><i></i></div></section>
   <section class="now-wrap" id="bulanini" data-sec="ringkasan" aria-label="Bulan ini"><div class="now-g">
-    <div class="now-p" id="nowG"></div><div class="now-p" id="nowT"></div><div class="now-p" id="nowC"></div>
+    <div class="now-p" id="nowG"><div class="sk-p"><span class="sk-l" style="width:40%"></span><span class="sk-b"></span><span class="sk-l"></span><span class="sk-l" style="width:75%"></span></div></div><div class="now-p" id="nowT"><div class="sk-p"><span class="sk-l" style="width:40%"></span><span class="sk-b"></span><span class="sk-l"></span><span class="sk-l" style="width:75%"></span></div></div><div class="now-p" id="nowC"><div class="sk-p"><span class="sk-l" style="width:40%"></span><span class="sk-b"></span><span class="sk-l"></span><span class="sk-l" style="width:75%"></span></div></div>
   </div></section>
 </div>
   <div id="banner"></div>
@@ -661,7 +663,7 @@ async function write(requests){
 let D=null, ORIG=null, ST=null, BASE=null, SIM=null, EXTRA_RULES=0;
 const $=id=>document.getElementById(id);
 /* ===== Tema v4 (rapi): aktif bila window.__TH4 atau localStorage pcbf_th4=1 ===== */
-let TH4=!!window.__TH4||(()=>{ try{ return localStorage.getItem('pcbf_th4')==='1'; }catch(e){ return false; } })();
+let TH4=!!window.__TH4||(()=>{ try{ return localStorage.getItem('pcbf_th4')!=='0'; }catch(e){ return true; } })();
 if(TH4) document.documentElement.classList.add('th4');
 function th4Init(){ if(!TH4) return; const r1=document.querySelector('.top .top-in'), ch=$('hChips'), gs=$('gs'); if(r1&&ch&&gs&&gs.parentNode!==r1){ r1.append(ch,gs); } }
 th4Init();
@@ -670,6 +672,32 @@ function setTH4(on){ TH4=on; try{ localStorage.setItem('pcbf_th4',on?'1':'0'); }
   const b=$('bTh4'); if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); b.querySelector('.bt').textContent=on?'Tema lama':'Tema baru (pratinjau)'; }
   try{ if(D&&SIM) update(); }catch(e){} }
 (()=>{ const b=$('bTh4'); if(!b) return; if(TH4){ b.setAttribute('aria-pressed','true'); b.classList.add('on'); b.querySelector('.bt').textContent='Tema lama'; } b.onclick=()=>{ setTH4(!TH4); toast(TH4?'Tema baru aktif (pratinjau, hanya di browser ini)':'Kembali ke tema lama'); }; })();
+/* ===== Mode presentasi ===== */
+let PRES=false, ANIM_DONE=false; const PRES_SECS=['ringkasan','po','gantt','sales'];
+const RM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+function presTabs(){ const n=$('pbTabs'); if(!n) return; n.innerHTML=PRES_SECS.map(s=>{ const a=document.querySelector(`#snav a[href="#${s}"]`); if(!a||a.hidden) return ''; const lb=(a.querySelector('span')||a).textContent.trim(); return `<button type="button" class="${s===CUR_SEC?'on':''}" data-s="${s}">${esc(lb)}</button>`; }).join('');
+  n.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{ location.hash='#'+x.dataset.s; showSec(x.dataset.s); if(x.dataset.s==='ringkasan') countUp(); }); }
+function presRefresh(){ const a=$('pbAsof'); if(a&&D){ const d=parseDT(D.now); a.innerHTML=`<i></i>Data per <b>${d?fDT(d):'–'}</b>`; } presTabs(); }
+function setPres(on){ PRES=on; document.documentElement.classList.toggle('pres',on); $('presBar').hidden=!on;
+  try{ if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  if(on&&!PRES_SECS.includes(CUR_SEC)){ location.hash='#ringkasan'; showSec('ringkasan'); }
+  try{ if(D&&SIM) update(); }catch(e){} setTimeout(()=>{ sumFit(); if(on){ presRefresh(); if(CUR_SEC==='ringkasan') countUp(); } },30); }
+document.addEventListener('keydown',e=>{ if(!PRES) return; const tg=e.target, typing=tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable); if(e.key==='Escape'&&!document.querySelector('dialog[open]')){ setPres(false); return; } if(typing) return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ const L=PRES_SECS.filter(s=>{ const a=document.querySelector(`#snav a[href="#${s}"]`); return a&&!a.hidden; }); let i=L.indexOf(CUR_SEC); i=(i+(e.key==='ArrowRight'?1:-1)+L.length)%L.length; e.preventDefault(); location.hash='#'+L[i]; showSec(L[i]); if(L[i]==='ringkasan') countUp(); } });
+document.addEventListener('fullscreenchange',()=>{ sumFit(); });
+(()=>{ const b=$('bPres'); if(b) b.onclick=()=>setPres(true); const x=$('pbX'); if(x) x.onclick=()=>setPres(false); })();
+/* animasi angka (hitung naik) untuk hero & KPI */
+function countUp(){ if(RM()) return; const els=[...document.querySelectorAll('#hero .ht b, #kpis .kpi .v')];
+  els.forEach(el=>{ if(/:|-|→|Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des/.test(el.textContent)&&!/→/.test(el.textContent)) return;
+    const tn=[...el.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.nodeValue)); if(!tn) return; const m=tn.nodeValue.match(/^(\D*?)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(.*)$/s); if(!m) return;
+    const dec=(m[2].split(',')[1]||'').length, end=parseFloat(m[2].replace(/\./g,'').replace(',','.')); if(!isFinite(end)||end===0) return;
+    const fmt=v=>v.toLocaleString('id-ID',{minimumFractionDigits:dec,maximumFractionDigits:dec}), T=700, t0=performance.now(), orig=tn.nodeValue;
+    const step=now=>{ const p=Math.min(1,(now-t0)/T), e2=1-Math.pow(1-p,3); if(!tn.isConnected) return; tn.nodeValue=p<1?m[1]+fmt(end*e2)+m[3]:orig; if(p<1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); }); }
+/* animasi masuk section */
+function secEnter(id){ if(RM()) return; const els=[...document.querySelectorAll(`[data-sec="${id}"]`)].filter(e=>e.offsetParent!==null||e.classList.contains('sum'));
+  const kids=id==='ringkasan'?[...document.querySelectorAll('.sum>.hero,.sum>.lede,.sum .kpi,.sum .now-p')]:els.filter(e=>e.classList.contains('card')).slice(0,6);
+  kids.forEach((e,i)=>{ e.classList.remove('sec-in'); void e.offsetWidth; e.style.setProperty('--di',(i*35)+'ms'); e.classList.add('sec-in'); }); }
 const fCmp=v=>v>=1e6?(Math.floor(v/1e4)/100).toLocaleString('id-ID',{maximumFractionDigits:2})+' jt':v>=1e4?nf.format(Math.round(v/1e3))+' rb':nf.format(v);
 function spkBars(vals,lab){ const m=Math.max(1,...vals), n=vals.length, w=100/n; return `<svg class="spk" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="${esc(lab)}">`+vals.map((v,i)=>`<rect x="${(i*w+w*.18).toFixed(2)}" y="${(28-Math.max(v>0?2:0.6,v/m*26)).toFixed(2)}" width="${(w*.64).toFixed(2)}" height="${Math.max(v>0?2:0.6,v/m*26).toFixed(2)}" rx="1" class="${v>0?'on':'off'}"/>`).join('')+'</svg>'; }
 function spkLine(vals,lab){ const m=Math.max(1,...vals), n=vals.length; if(n<2) return ''; const P=vals.map((v,i)=>[(i/(n-1)*100).toFixed(2),(26-v/m*24).toFixed(2)]); return `<svg class="spk spk-l" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="${esc(lab)}"><path d="M0 28L${P.map(p=>p.join(' ')).join('L')}L100 28Z" class="ar"/><path d="M${P.map(p=>p.join(' ')).join('L')}" class="ln" vector-effect="non-scaling-stroke"/></svg>`; }
@@ -994,7 +1022,7 @@ function update(){
   $('scen').textContent=diffs.length?'Skenario simulasi':'Sesuai Sheet'; $('liveDot').className='live'+(diffs.length?' chg':'');
   renderHero(); renderKpis(); renderLede(diffs); renderNow(); renderSales(); renderQueue(); renderPO(); renderRekap(); renderKendala(); renderFC(); renderReady(); renderIKH(); renderHarga(); renderTBA(); renderDummy(); renderRQ(); renderCap(); renderDaily(); renderRules(); secIcons(); sectionToggles(); if(CUR_SEC==='aturan') renderShare(); GC_STALE=AL_STALE=true; if(CUR_SEC==='gantt'){ renderMP(); renderGantt(); } if(CUR_SEC==='alur') renderAlur(); navBadges(diffs);
 }
-function navBadges(diffs){ const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; e.hidden=!v; e.textContent=v||''; e.classList.toggle('bad',!!bad); };
+function navBadges(diffs){ setTimeout(()=>{ if(PRES) presRefresh(); if(!ANIM_DONE&&D){ ANIM_DONE=true; if(CUR_SEC==='ringkasan') countUp(); } },0); const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; e.hidden=!v; e.textContent=v||''; e.classList.toggle('bad',!!bad); };
   try{ const pos=poSummary(SIM.rows,ST.params).filter(p=>p.status!=='CLOSED'), late=pos.filter(p=>p.risk==='Terlambat'||p.risk==='Tertahan kendala').length;
     nb('nbPO',late,true); nb('nbQ',SIM.rows.filter(r=>r.q.sisa>0).length,false);
     
@@ -1062,7 +1090,7 @@ function renderLede(diffs){
   if(s.warn) t+=`, <em class="k k-warn">${s.warn} mepet</em>`;
   if(worst) t+=`. Gap paling sempit ada di PO ${esc(worst.po)} (${esc(worst.cust)}): ${nf1.format(worst.gap)} hari sebelum SW ${fD(worst.sw)}`;
   t+=`. Beban ${Math.round(SIM.util*100)}% dari jam shift tersedia sampai SW terakhir`+(SIM.util>1?', jadi perlu tambahan shift, Sabtu, MP, atau lembur.':'.');
-  if(diffs.length) t+=` <em class="k k-warn">Skenario belum disimpan</em>: ${esc(diffs.join(', '))}.`;
+  if(diffs.length&&!PRES) t+=` <em class="k k-warn">Skenario belum disimpan</em>: ${esc(diffs.join(', '))}.`;
   $('lede').innerHTML=t; $('ldPer').textContent='Batas Mepet '+ST.params.mepet+' hari · dasar '+ST.params.basis;
   const A=actionPlan(); $('apBox').hidden=!A.length;
   $('apList').innerHTML=A.map(a=>`<li class="ap-${a.lv}"><span class="ap-t">${a.t}</span><a href="#${a.go}" class="ap-go" data-go="${a.go}">Lihat ›</a></li>`).join('');
@@ -2604,7 +2632,7 @@ async function publishPublic(){
     await DB.doc('public/latest').set({at,n,sig}); LAST_PUB=json; }catch(e){ toast('Data terbaru belum bisa diterbitkan untuk tim: '+((e&&e.message)||e),true); }
 }
 function setData(d){
-  D=d; D.masterMap={}; D.master.forEach(m=>D.masterMap[m.item]=m);
+  D=d; document.body.classList.add('has-data'); D.masterMap={}; D.master.forEach(m=>D.masterMap[m.item]=m);
   ORIG={alur:clone((D.up&&D.up.alur)||[]).map(a=>({key:a.key,jenis:a.jenis,src:a.src,note:a.note})),upCfg:Object.assign({},UP_DEF,(D.up&&D.up.cfg)||{}),ready:clone(D.ready||{}),params:clone(D.params),pola:clone(D.pola),holidays:clone(D.holidays),rules:clone(D.rules).map(r=>(delete r.no,delete r.cocok,r)),
     queue:D.jadwal.map(j=>({lini:j.lini,po:j.po,item:j.item,sisa:j.sisa,sw:j.sw,cust:j.cust,program:j.program,packing:j.packing,pola:j.pola||'',mp:j.mp,eff:j.eff,setup:j.setup,baseline:j.baseline,sheetEnd:j.selesai}))};
   ST=clone(ORIG); EXTRA_RULES=0;
@@ -3050,7 +3078,7 @@ const SEC_SUB={ringkasan:'Planning dan controlling folding · terhubung ke Googl
 function sumFit(){ const t=document.querySelector('header.top'); if(t) document.documentElement.style.setProperty('--toph',t.offsetHeight+'px'); }
 addEventListener('resize',sumFit);
 function showSec(id,noScroll){ if(id==='kendala') id='kesiapan'; const a=document.querySelector(`#snav a[href="#${id}"]`); if(!a||a.hidden) id='ringkasan';
-  CUR_SEC=id; document.body.dataset.sec=id; sumFit(); if(typeof secIcons==='function') try{ secIcons(); sectionToggles(); }catch(e){} document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
+  CUR_SEC=id; document.body.dataset.sec=id; requestAnimationFrame(()=>secEnter(id)); if(PRES) presTabs(); sumFit(); if(typeof secIcons==='function') try{ secIcons(); sectionToggles(); }catch(e){} document.querySelectorAll('[data-sec]').forEach(el=>el.classList.toggle('sec-off',el.dataset.sec!==id));
   document.querySelectorAll('#snav a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==='#'+id));
   const sec=id==='ringkasan'?null:$(id), h=sec&&sec.querySelector('.card-h h2'), p=sec&&sec.querySelector('.card-h p');
   { const na=document.querySelector(`#snav a[href="#${id}"]`), gh=na&&document.querySelector(`#snav .snav-h[data-g="${na.dataset.g}"]`), ey=$('phEy'); if(ey){ ey.textContent=gh?gh.textContent:''; ey.hidden=!gh; } }
