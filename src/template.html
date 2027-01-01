@@ -45,7 +45,7 @@ html,body{margin:0;padding:0}
 </header>
 <div class="wrap">
 <div class="sum" data-sec="ringkasan">
-<div class="hero" data-sec="ringkasan"><div class="hero-in" id="hero"></div></div>
+<div class="hero" data-sec="ringkasan"><div class="hero-hd" id="heroHd"></div><div class="hero-in" id="hero"></div></div>
   <section class="lede" id="ringkasan" data-sec="ringkasan" aria-label="Briefing"><div class="ld-h"><span class="ld-dot"></span>Briefing produksi folding<span class="ld-per" id="ldPer"></span></div><p class="ld-t" id="lede">Memuat data dari Google Sheet…</p><p class="ld-delta" id="ldDelta" hidden></p><div class="ap" id="apBox" hidden><div class="ap-h">Action plan</div><ol class="ap-l" id="apList"></ol></div></section>
     <section class="kpis" id="kpis" data-sec="ringkasan" aria-label="Indikator utama"></section>
   <section class="now-wrap" id="bulanini" data-sec="ringkasan" aria-label="Bulan ini"><div class="now-g">
@@ -1000,9 +1000,14 @@ function renderHero(){
     ['Folding selesai',fDT(s.fin),Math.abs(dh)<0.02?'sama dengan Sheet':(dh>0?'+':'')+fH(dh)+' vs Sheet',dh>0.02?'warn':'info'],
     ['Utilisasi kapasitas',Math.round(SIM.util*100)+'<small>%</small>',`${nf.format(Math.round(SIM.need))} dari ${nf.format(Math.round(SIM.avail))} jam shift`,SIM.util>1?'bad':SIM.util>.85?'warn':'good'],
     ['Sisa order',nf.format(sisa)+'<small>pack</small>',fRp(nilai)+' nilai sisa','info']];
+  { const dm=dummyRows().filter(x=>x.dummy>0), mq=dm.reduce((a,x)=>a+x.dummy,0), ok=s.os.length-s.late-s.kdb, bad=s.late||s.kdb, d=new Date(), HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const head=bad?`${s.late?s.late+' PO lewat SW':''}${s.late&&s.kdb?' · ':''}${s.kdb?s.kdb+' PO tertahan kendala':''}`:`${ok} dari ${s.os.length} PO selesai sebelum SW`;
+    $('heroHd').innerHTML=`<span class="hh-ey"><i class="${bad?'bad':s.warn?'warn':'ok'}"></i>Status produksi folding · ${HR[d.getDay()]}, ${fD(d.getTime())}</span><b class="hh-t">${esc(head)}</b>
+      <span class="hh-s">Antrean selesai <b>${fDT(s.fin)}</b> · beban <b>${Math.round(SIM.util*100)}%</b> jam shift${mq?` · <b>${nf.format(mq)}</b> pack mockup`:''}</span>
+      <span class="hh-c"><span>${esc(ST.params.kondisi)}</span><span>MP ${ST.params.mp}</span><span>Eff ${Math.round(ST.params.eff*100)}%</span><span>Mepet ≤ ${ST.params.mepet} hr</span></span>`; }
   $('hero').innerHTML=tiles.map(([l,v,s2,c],i)=>`<div class="ht ht-${c} kd-click" data-kd="${['ontime','fin','util','sisa'][i]}" role="button" tabindex="0" title="Klik untuk detail"><span class="hl">${l}</span><b>${v}</b><small class="s">${s2}</small></div>`).join('');
 }
-const KIC={box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/>',money:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',out:'<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const KIC={gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/>',flow:'<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4l4 6M7 18h4l4-6"/>',alert:'<path d="M12 8v5M12 17h.01"/><path d="M10.3 3.9L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/>',money:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',out:'<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
 function renderKpis(){
   const items=D.recap.filter(r=>r.sisa>0).length, nilai=D.recap.reduce((a,r)=>a+r.nilai,0);
   const dates=Object.keys(D.daily).sort(), last=dates.length?parseDT(dates[dates.length-1]):null;
@@ -1012,7 +1017,17 @@ function renderKpis(){
     ['Nilai sisa',fRp(nilai),'harga SO per pack × sisa','var(--sheet)','money'],
     ['Output 7 hari',nf.format(out7)+' <small>pack</small>',last?'data s.d. '+fD(last):'belum ada data','var(--ok)','out'],
     ['Jam kerja dibutuhkan',nf1.format(SIM.need)+' <small>jam</small>',Math.abs(dn)<0.05?'sama dengan Sheet':(dn>0?'+':'')+nf1.format(dn)+' jam vs Sheet','var(--print)','clock',dn>0.05?'up':dn<-0.05?'down':'']];
-  $('kpis').innerHTML=k.map(([l,v,d,c,ic,dc],i)=>`<div class="kpi kd-click" data-kd="${['items','nilai','out7','need'][i]}" role="button" tabindex="0" title="Klik untuk detail" style="--kc:${c}"><span class="kic"><svg viewBox="0 0 24 24">${KIC[ic]}</svg></span><span class="k">${l}</span><span class="v">${v}</span><span class="d ${dc||''}">${d}</span></div>`).join('');
+  const kd=['items','nilai','out7','need'];
+  { const C=CUR_SEC==='ringkasan'?capPlan():(CAP_C.v||[]), t=C.find(c=>c.L==='GC TISSUE')||C[0];
+    k.push(t?['Kapasitas MP',`${t.cur} <small>→</small> ${t.mOpt} <small>MP</small>`,`${esc(LANE_S[t.L]||t.L)} · ${capVerdict(t)[1]}${t.now.fix?' · '+t.now.fix+' lewat SW':''}`,capVerdict(t)[0]==='late'?'var(--late)':'#2f6fdf','gauge',capVerdict(t)[0]==='late'?'up':'','gantt']:['Kapasitas MP','–','buka Gantt & Kapasitas','#2f6fdf','gauge','','gantt']);
+    const act=SIM.rows.filter(r=>r.q.sisa>0&&r.dur>0), le=src=>{ const x=act.filter(r=>r.up&&r.up.src===src&&r.up.e!=null); return x.length?Math.max(...x.map(r=>r.up.e)):null; }, sh=le('Sheeter'), ph=le('PH'), wt=act.filter(r=>r.waitMat).length;
+    k.push(['Hulu Sheeter · PH',`${sh||ph?fDS(Math.max(sh||0,ph||0)).slice(0,6):'–'}`,`Sheeter ${sh?fDS(sh).slice(0,6):'–'} · PH ${ph?fDS(ph).slice(0,6):'–'}${wt?' · '+wt+' tunggu':''}`,'var(--sheet)','flow','','alur']);
+    const K=kdRows(), op=K.filter(x=>x.open), ne=op.filter(x=>!x.eta);
+    k.push(['Kendala material',`${op.length} <small>item</small>`,ne.length?`${ne.length} tanpa tanggal siap`:'semua punya tanggal siap','var(--warn)','alert',ne.length?'up':'','kesiapan']);
+    const dm=dummyRows().filter(x=>x.dummy>0), mq=dm.reduce((a,x)=>a+x.dummy,0), mv=dm.reduce((a,x)=>a+x.dummy*(x.r.harga||0),0);
+    k.push(['Semi FG mockup',`${nf.format(mq)} <small>pack</small>`,`${dm.length} PO-item · ${fRp(mv)}`,'#ea781e','layers','','dummy']); }
+  $('kpis').innerHTML=k.map(([l,v,d,c,ic,dc,go],i)=>`<div class="kpi ${go?'kpi-go':'kd-click'}" ${go?`data-go="${go}"`:`data-kd="${kd[i]}"`} role="button" tabindex="0" title="${go?'Buka halaman':'Klik untuk detail'}" style="--kc:${c}"><span class="kic"><svg viewBox="0 0 24 24">${KIC[ic]}</svg></span><span class="k">${l}</span><span class="v">${v}</span><span class="d ${dc||''}" title="${esc(String(d).replace(/<[^>]+>/g,''))}">${d}</span></div>`).join('');
+  $('kpis').querySelectorAll('[data-go]').forEach(x=>{ const go=()=>{ location.hash='#'+x.dataset.go; showSec(x.dataset.go); }; x.onclick=go; x.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
 }
 function renderLede(diffs){
   const s=stats(SIM,ST.params);
@@ -3019,7 +3034,7 @@ function showSec(id,noScroll){ if(id==='kendala') id='kesiapan'; const a=documen
   document.querySelectorAll('.card.sec-main').forEach(c=>c.classList.remove('sec-main')); if(sec&&sec.classList.contains('card')) sec.classList.add('sec-main');
   sideOpen(false); if(!noScroll) scrollTo({top:0});
   try{ history.replaceState(null,'','#'+id); }catch(e){}
-  if(SIM&&id==='aturan') setTimeout(renderShare,0); if(SIM&&id==='gantt') setTimeout(renderMP,0);
+  if(SIM&&id==='aturan') setTimeout(renderShare,0); if(SIM&&id==='ringkasan') setTimeout(()=>{ try{ renderKpis(); }catch(e){} },0); if(SIM&&id==='gantt') setTimeout(renderMP,0);
   if(SIM&&id==='gantt'&&GC_STALE) setTimeout(renderGantt,0); if(SIM&&id==='alur'&&AL_STALE) setTimeout(renderAlur,0);
   setTimeout(()=>{ dispatchEvent(new Event('resize')); },30); }
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const id=a.getAttribute('href').slice(1); if(document.querySelector(`#snav a[href="#${id}"]`)){ e.preventDefault(); showSec(id); } });
