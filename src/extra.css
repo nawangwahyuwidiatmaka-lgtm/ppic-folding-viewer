@@ -2092,8 +2092,7 @@ html.th4 .sum .ht-info{--hc:rgba(255,255,255,.35)}
 
 /* ================= Mode presentasi ================= */
 .pres-bar[hidden]{display:none!important}
-html.pres .side,html.pres .side-scrim,html.pres #banner,html.pres .top>.top-in,html.pres .sec-tg,html.pres .sec-all,html.pres .ld-delta,html.pres #apBox,html.pres .burger,html.pres #hcAct,html.pres .sum .kpi-go::after{display:none!important}
-html.pres .app{grid-template-columns:minmax(0,1fr)!important}
+html.pres #banner,html.pres .top>.top-in,html.pres .sec-tg,html.pres .sec-all,html.pres .ld-delta,html.pres #apBox,html.pres #hcAct,html.pres .sum .kpi-go::after{display:none!important}
 html.pres .top{padding:0!important;border-bottom:0!important;background:transparent!important;box-shadow:none!important}
 .pres-bar{display:flex;align-items:center;gap:18px;padding:12px 22px;background:linear-gradient(90deg,#0e1d44,#18306b 55%,#1f47b8);color:#fff;box-shadow:0 6px 18px -12px rgba(8,16,40,.6)}
 .pb-brand{display:flex;align-items:center;gap:12px;flex:none}
@@ -2133,3 +2132,12 @@ html.pres .sum .kpi .v{font-size:clamp(20px,1.6vw,28px)!important}
 .ht.sk::before{display:none!important}.ht.sk{box-shadow:none!important}
 
 html.pres .sum>.lede .ld-t{font-size:clamp(14px,1.05vw,17px);line-height:1.65}
+/* presentasi: sidebar tetap tampil, tanpa tab menu atas */
+html.pres .snav .nb{display:none!important}
+.pres-bar .pb-tt{display:flex;flex-direction:column;line-height:1.15}
+.pres-bar .pb-tt small{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#9fb4ea}
+.pres-bar .pb-tt b{font:700 22px var(--f-display,inherit);color:#fff}
+.pres-bar .spacer{flex:1}
+@media (max-width:1100px){ html.pres .pres-bar .pb-tt b{font-size:18px} }
+.pb-menu{display:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:9px;width:36px;height:36px;font-size:17px;cursor:pointer;flex:none}
+@media (max-width:1100px){ .pb-menu{display:grid;place-items:center} }

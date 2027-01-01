@@ -34,7 +34,7 @@ html,body{margin:0;padding:0}
 <div class="rail-scrim" id="railScrim" hidden></div>
 <div class="appmain">
 <header class="top">
-  <div class="pres-bar" id="presBar" hidden><span class="pb-brand"><span class="pb-logo"><img src="__LOGO__" alt="Logo IGP"></span><span class="pb-tt"><b>Folding Control Board</b><small>PPIC · IGP Sleman</small></span></span><nav class="pb-tabs" id="pbTabs" aria-label="Halaman presentasi"></nav><span class="pb-asof" id="pbAsof"></span><button type="button" class="pb-x" id="pbX" title="Keluar dari mode presentasi (Esc)">Keluar <kbd>Esc</kbd></button></div>
+  <div class="pres-bar" id="presBar" hidden><button type="button" class="pb-menu" id="pbMenu" aria-label="Buka menu">☰</button><span class="pb-tt"><small id="pbEy"></small><b id="pbT"></b></span><span class="spacer"></span><span class="pb-asof" id="pbAsof"></span><button type="button" class="pb-x" id="pbX" title="Keluar dari mode presentasi (Esc)">Keluar <kbd>Esc</kbd></button></div>
   <div class="top-in">
     <button type="button" class="sbtn burger" id="sideTg" aria-label="Buka menu">☰</button>
     <div class="ph"><span class="ph-ey" id="phEy" hidden></span><h1 id="phT">Ringkasan</h1><span class="sec-all" id="secAll" hidden><button type="button" class="sec-tg" data-all="1">▾ Buka semua section</button><button type="button" class="sec-tg" data-all="0">▸ Tutup semua section</button></span><small id="phS">Planning dan controlling folding · terhubung ke Google Sheet Master Folding</small></div>
@@ -675,17 +675,16 @@ function setTH4(on){ TH4=on; try{ localStorage.setItem('pcbf_th4',on?'1':'0'); }
 /* ===== Mode presentasi ===== */
 let PRES=false, ANIM_DONE=false; const PRES_SECS=['ringkasan','po','gantt','sales'];
 const RM=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
-function presTabs(){ const n=$('pbTabs'); if(!n) return; n.innerHTML=PRES_SECS.map(s=>{ const a=document.querySelector(`#snav a[href="#${s}"]`); if(!a||a.hidden) return ''; const lb=(a.querySelector('span')||a).textContent.trim(); return `<button type="button" class="${s===CUR_SEC?'on':''}" data-s="${s}">${esc(lb)}</button>`; }).join('');
+function presTabs(){ const a=document.querySelector(`#snav a[href="#${CUR_SEC}"]`), T=$('pbT'), E=$('pbEy'); if(T) T.textContent=$('phT').textContent; if(E) E.textContent=($('phEy')&&$('phEy').textContent)||''; const n=$('pbTabs'); if(!n) return; n.innerHTML=PRES_SECS.map(s=>{ const a=document.querySelector(`#snav a[href="#${s}"]`); if(!a||a.hidden) return ''; const lb=(a.querySelector('span')||a).textContent.trim(); return `<button type="button" class="${s===CUR_SEC?'on':''}" data-s="${s}">${esc(lb)}</button>`; }).join('');
   n.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{ location.hash='#'+x.dataset.s; showSec(x.dataset.s); if(x.dataset.s==='ringkasan') countUp(); }); }
 function presRefresh(){ const a=$('pbAsof'); if(a&&D){ const d=parseDT(D.now); a.innerHTML=`<i></i>Data per <b>${d?fDT(d):'–'}</b>`; } presTabs(); }
-function setPres(on){ PRES=on; document.documentElement.classList.toggle('pres',on); $('presBar').hidden=!on;
+function setPres(on){ PRES=on; { const bp=$('bPres'); if(bp){ bp.querySelector('.bt').textContent=on?'Keluar presentasi':'Mode presentasi'; bp.setAttribute('aria-pressed',on?'true':'false'); } } document.documentElement.classList.toggle('pres',on); $('presBar').hidden=!on;
   try{ if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); if(!on&&document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
-  if(on&&!PRES_SECS.includes(CUR_SEC)){ location.hash='#ringkasan'; showSec('ringkasan'); }
   try{ if(D&&SIM) update(); }catch(e){} setTimeout(()=>{ sumFit(); if(on){ presRefresh(); if(CUR_SEC==='ringkasan') countUp(); } },30); }
 document.addEventListener('keydown',e=>{ if(!PRES) return; const tg=e.target, typing=tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable); if(e.key==='Escape'&&!document.querySelector('dialog[open]')){ setPres(false); return; } if(typing) return;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ const L=PRES_SECS.filter(s=>{ const a=document.querySelector(`#snav a[href="#${s}"]`); return a&&!a.hidden; }); let i=L.indexOf(CUR_SEC); i=(i+(e.key==='ArrowRight'?1:-1)+L.length)%L.length; e.preventDefault(); location.hash='#'+L[i]; showSec(L[i]); if(L[i]==='ringkasan') countUp(); } });
 document.addEventListener('fullscreenchange',()=>{ sumFit(); });
-(()=>{ const b=$('bPres'); if(b) b.onclick=()=>setPres(true); const x=$('pbX'); if(x) x.onclick=()=>setPres(false); })();
+(()=>{ const b=$('bPres'); if(b) b.onclick=()=>setPres(!PRES); const x=$('pbX'); if(x) x.onclick=()=>setPres(false); const mn=$('pbMenu'); if(mn) mn.onclick=()=>$('sideTg').click(); })();
 /* animasi angka (hitung naik) untuk hero & KPI */
 function countUp(){ if(RM()) return; const els=[...document.querySelectorAll('#hero .ht b, #kpis .kpi .v')];
   els.forEach(el=>{ if(/:|-|→|Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des/.test(el.textContent)&&!/→/.test(el.textContent)) return;
