@@ -2029,3 +2029,63 @@ body[data-sec=ringkasan] .sum{grid-template-rows:auto minmax(0,1fr) minmax(0,1.1
 @media (max-height:639px){ body[data-sec=ringkasan] .sum{grid-template-rows:none!important} }
 @media (max-width:1100px){ .sum .now-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto} .sum .now-g #nowC{grid-column:1/-1} }
 @media (max-width:680px){ .sum .now-g{grid-template-columns:minmax(0,1fr)} }
+
+/* ================= Tema v4: rapi & disiplin (html.th4) ================= */
+html.th4{--r4:14px;--sh4:0 1px 2px rgba(16,24,40,.05);--sh4h:0 8px 20px -14px rgba(16,24,40,.35)}
+/* 1. satu aksen + warna status: garis section navy→biru saja */
+html.th4 .card::before{background:linear-gradient(90deg,#18306b,#2557e6)!important;opacity:1}
+html.th4 .card{border-radius:var(--r4)!important;box-shadow:var(--sh4)!important}
+/* KPI: netral, garis kiri hanya untuk status */
+html.th4 .sum .kpi{border-radius:var(--r4);box-shadow:var(--sh4)}
+html.th4 .sum .kpi::before{background:transparent;width:3px}
+html.th4 .sum .kpi[data-st=warn]::before{background:var(--warn)}
+html.th4 .sum .kpi[data-st=bad]::before{background:var(--late)}
+html.th4 .sum .kpi .kic{background:var(--surface-2)!important;color:var(--muted)!important;border:1px solid var(--line)}
+html.th4 .sum .kpi[data-st=warn] .kic{background:var(--warn-soft)!important;color:var(--warn)!important;border-color:transparent}
+html.th4 .sum .kpi[data-st=bad] .kic{background:var(--late-soft)!important;color:var(--late)!important;border-color:transparent}
+html.th4 .sum .kpi:hover{box-shadow:var(--sh4h);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+/* 3. hierarki huruf: label kalimat biasa, angka tabular */
+html.th4 .sum .kpi .k{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important;color:var(--muted)}
+html.th4 .sum .kpi .v,html.th4 .sum .ht b{font-variant-numeric:tabular-nums}
+html.th4 .sum .kpi .d{color:var(--muted)}
+html.th4 .lede em.k.k-info{background:none!important;color:var(--ink)!important;font-weight:700;padding:0!important;border:0!important}
+html.th4 .now-h h3{font-size:14px}
+/* 5. sparkline */
+html.th4 .spk{display:block;width:100%;height:26px;margin-top:auto;padding-top:6px;overflow:visible}
+html.th4 .spk rect.on{fill:color-mix(in srgb,var(--accent) 55%,transparent)}
+html.th4 .spk rect.off{fill:var(--line)}
+html.th4 .sum .kpi.has-spk{display:flex;flex-direction:column}
+html.th4 .sum .kpi.has-spk .spk rect.on:last-child{fill:var(--accent)}
+html.th4 .sum .ht.has-spk{display:flex;flex-direction:column}
+html.th4 .sum .ht .spk-l{height:22px;padding-top:4px}
+html.th4 .spk-l .ar{fill:rgba(255,255,255,.14)} html.th4 .spk-l .ln{fill:none;stroke:#fff;stroke-width:1.6}
+/* 4. header satu baris */
+html.th4 .top .tabrow{display:none!important}
+html.th4 .top .top-in:first-child{gap:12px;align-items:center;flex-wrap:nowrap}
+html.th4 .top .asof{font-size:12px!important;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 10px!important}
+html.th4 .top #hChips{display:flex;align-items:center;gap:8px;flex:none}
+html.th4 .hc4{font-size:12.5px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+html.th4 .hc4 b{color:var(--ink);font-weight:700} html.th4 .hc4 b.l{color:var(--late)}
+html.th4 .hc4 i{width:3px;height:3px;border-radius:50%;background:var(--line-strong);display:inline-block}
+html.th4 .top #gs{flex:0 1 250px;min-width:160px;max-width:250px}
+html.th4 .top .ph small{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1380px){ html.th4 .top .asof{display:none!important} }
+@media (max-width:1180px){ html.th4 .top #hChips{display:none!important} html.th4 .top #gs{max-width:none;flex:1 1 auto} }
+@media (max-width:700px){ html.th4 .top .top-in:first-child{flex-wrap:wrap} html.th4 .top #gs{flex:1 1 100%;max-width:none} }
+/* 6. keadaan kosong output bulan */
+html.th4 .now-empty{display:flex;gap:14px;align-items:flex-start;padding:14px;margin:6px 0 10px;border:1px dashed var(--line-strong);border-radius:12px;background:var(--surface-2)}
+html.th4 .ne-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+html.th4 .ne-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+html.th4 .ne-tx{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+html.th4 .ne-tx>b{font-size:15px;color:var(--ink)} html.th4 .ne-tx>span{font-size:12.5px;color:var(--muted);line-height:1.45} html.th4 .ne-tx>span b{color:var(--ink)}
+html.th4 .ne-bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden} html.th4 .ne-bar i{display:block;height:100%;background:var(--accent)}
+html.th4 .ne-tx small{font-size:11.5px;color:var(--muted)}
+/* 7. seragam: radius, bayangan, tabel */
+html.th4 .card>.tw,html.th4 #omImp{border-radius:12px!important}
+html.th4 .pill,html.th4 .rk-sp{font-weight:600}
+html.th4 .sum>.lede,html.th4 .now-p{border-radius:var(--r4)!important;box-shadow:var(--sh4)!important}
+html.th4 .sum>.hero{border-radius:16px}
+html.th4 .sum .kpi:not(.kpi-go)::after{display:none}
+html.th4 .sum .ht-info{--hc:rgba(255,255,255,.35)}
+html.th4 .sum #hero{width:100%;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#bTh4.on{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}

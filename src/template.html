@@ -25,6 +25,7 @@ html,body{margin:0;padding:0}
     <button type="button" class="sbtn" id="bReload" title="Ambil ulang data dari Google Sheet">⟳ <span class="bt">Muat ulang</span></button>
     <button type="button" class="sbtn warn" id="bReset" title="Kembalikan simulasi ke data Sheet">↺ <span class="bt">Reset ke data Sheet</span></button>
     <button type="button" class="sbtn" id="bTheme" aria-label="Ganti mode terang/gelap" title="Ganti mode terang/gelap"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg> <span class="bt">Mode terang/gelap</span></button>
+    <button type="button" class="sbtn" id="bTh4" aria-pressed="false" title="Coba tampilan baru yang lebih rapi. Hanya di browser ini; data tidak berubah."><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg> <span class="bt">Tema baru (pratinjau)</span></button>
   </div>
   <div class="side-foot"><button type="button" class="side-mini-b" id="sideMini" title="Ciutkan / lebarkan menu">« <span class="bt">Ciutkan menu</span></button><small>Terhubung ke Google Sheets</small></div>
 </aside>
@@ -659,6 +660,19 @@ async function write(requests){
 /* ======================= STATE & FORMAT ======================= */
 let D=null, ORIG=null, ST=null, BASE=null, SIM=null, EXTRA_RULES=0;
 const $=id=>document.getElementById(id);
+/* ===== Tema v4 (rapi): aktif bila window.__TH4 atau localStorage pcbf_th4=1 ===== */
+let TH4=!!window.__TH4||(()=>{ try{ return localStorage.getItem('pcbf_th4')==='1'; }catch(e){ return false; } })();
+if(TH4) document.documentElement.classList.add('th4');
+function th4Init(){ if(!TH4) return; const r1=document.querySelector('.top .top-in'), ch=$('hChips'), gs=$('gs'); if(r1&&ch&&gs&&gs.parentNode!==r1){ r1.append(ch,gs); } }
+th4Init();
+function setTH4(on){ TH4=on; try{ localStorage.setItem('pcbf_th4',on?'1':'0'); }catch(e){} document.documentElement.classList.toggle('th4',on);
+  const ch=$('hChips'), gs=$('gs'), tr=document.querySelector('.top .tabrow'); if(on) th4Init(); else if(tr&&ch&&gs&&ch.parentNode!==tr){ tr.append(ch,gs); }
+  const b=$('bTh4'); if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); b.querySelector('.bt').textContent=on?'Tema lama':'Tema baru (pratinjau)'; }
+  try{ if(D&&SIM) update(); }catch(e){} }
+(()=>{ const b=$('bTh4'); if(!b) return; if(TH4){ b.setAttribute('aria-pressed','true'); b.classList.add('on'); b.querySelector('.bt').textContent='Tema lama'; } b.onclick=()=>{ setTH4(!TH4); toast(TH4?'Tema baru aktif (pratinjau, hanya di browser ini)':'Kembali ke tema lama'); }; })();
+const fCmp=v=>v>=1e6?(Math.floor(v/1e4)/100).toLocaleString('id-ID',{maximumFractionDigits:2})+' jt':v>=1e4?nf.format(Math.round(v/1e3))+' rb':nf.format(v);
+function spkBars(vals,lab){ const m=Math.max(1,...vals), n=vals.length, w=100/n; return `<svg class="spk" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="${esc(lab)}">`+vals.map((v,i)=>`<rect x="${(i*w+w*.18).toFixed(2)}" y="${(28-Math.max(v>0?2:0.6,v/m*26)).toFixed(2)}" width="${(w*.64).toFixed(2)}" height="${Math.max(v>0?2:0.6,v/m*26).toFixed(2)}" rx="1" class="${v>0?'on':'off'}"/>`).join('')+'</svg>'; }
+function spkLine(vals,lab){ const m=Math.max(1,...vals), n=vals.length; if(n<2) return ''; const P=vals.map((v,i)=>[(i/(n-1)*100).toFixed(2),(26-v/m*24).toFixed(2)]); return `<svg class="spk spk-l" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="${esc(lab)}"><path d="M0 28L${P.map(p=>p.join(' ')).join('L')}L100 28Z" class="ar"/><path d="M${P.map(p=>p.join(' ')).join('L')}" class="ln" vector-effect="non-scaling-stroke"/></svg>`; }
 const nf=new Intl.NumberFormat('id-ID'), nf1=new Intl.NumberFormat('id-ID',{maximumFractionDigits:1,minimumFractionDigits:1});
 const HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'], BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const p2=n=>String(n).padStart(2,'0');
@@ -745,6 +759,7 @@ function renderNow(){ if(!D||!SIM) return; const P=ST.params, today=new Date(); 
     <dl class="now-kv"><dt>Output s.d. hari ini</dt><dd>${nf.format(outM)} pack</dd><dt>Sisa PO ber-SW ≤ ${fD(mE.getTime())}</dt><dd>${nf.format(sisaDue)} pack${over.length?` <small>(${over.length} baris lewat SW)</small>`:''}</dd>
     <dt>Rata-rata per hari kerja</dt><dd>${nf.format(Math.round(avg))}</dd><dt>Perlu per hari kerja</dt><dd class="${need>avg*1.05&&avg?'hl':''}">${nf.format(Math.round(need))}</dd>
     <dt>Menurut jadwal</dt><dd>${late.length?`<span class="pill late">${late.length} baris selesai lewat akhir bulan</span>`:'<span class="pill ok">Semua selesai bulan ini</span>'}</dd></dl>`;
+  if(TH4&&!outM){ const g=$('nowG').querySelector('.now-gw'); if(g) g.outerHTML=`<div class="now-empty"><span class="ne-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div class="ne-tx"><b>Belum ada output ${MN[mo]}</b><span>Target <b>${nf.format(sisaDue)}</b> pack sampai ${fD(mE.getTime())} · perlu <b>${nf.format(Math.round(need))}</b> pack per hari kerja</span><span class="ne-bar" title="Hari kerja yang sudah lewat"><i style="width:${Math.round(pace*100)}%"></i></span><small>${wdDone} dari ${wdDone+wdLeft} hari kerja lewat</small></div></div>`; const kv=$('nowG').querySelector('.now-kv'); if(kv){ const c=[...kv.children]; c.slice(0,8).forEach(x=>x.remove()); } }
   const s=stats(SIM,P), top=s.os.slice().sort((a,b)=>(a.gap??1e9)-(b.gap??1e9)).slice(0,5);
   $('nowT').innerHTML=`<div class="now-h"><h3>5 PO paling mendesak</h3><span>gap tersempit ke SW</span></div><ol class="now-top">`+(top.map((p,i)=>`<li class="clk" data-po="${esc(p.po)}" tabindex="0" role="button"><span class="rk">${i+1}</span><span class="po">${esc(p.po)}<small>${esc(p.cust)} · ${p.items} item</small></span><span class="rem num">${nf.format(p.sisa)}</span><span class="bar2"><i style="width:${Math.round(p.prog*100)}%"></i></span><span class="due ${p.gap==null?'':p.gap<0?'late':p.gap<P.mepet?'soon':'ok'}">${p.gap==null?'belum dijadwalkan':p.gap<0?`lewat SW ${nf1.format(-p.gap)} hr`:p.gap<P.mepet?`mepet · SW ${fD(p.sw)}`:`SW ${fD(p.sw)}`}</span></li>`).join('')||'<li class="empty">Tidak ada PO outstanding.</li>')+'</ol>';
   const cg={}; s.os.forEach(p=>{ const c=cg[p.cust]=cg[p.cust]||{cust:p.cust,n:0,qty:0,out:0,sisa:0,late:0,warn:0}; c.n++; c.qty+=p.qty; c.out+=p.out; c.sisa+=p.sisa; if(p.risk==='Terlambat') c.late++; else if(p.risk==='Mepet') c.warn++; });
@@ -985,7 +1000,8 @@ function navBadges(diffs){ const nb=(id,v,bad)=>{ const e=$(id); if(!e) return; 
     
     nb('nbPar',diffs&&diffs.length?diffs.length:0,false);
     const ch=$('hChips'); if(ch){ const os=pos, P=ST.params||{}, A=actionPlan();
-      ch.innerHTML=[['PO aktif',os.length],['Sisa',nf.format(os.reduce((a,p)=>a+p.sisa,0))+' pack'],['Terlambat/tertahan',late]].map(x=>`<span class="hc">${x[0]} <b>${x[1]}</b></span>`).join('')
+      if(TH4){ const sisa=os.reduce((a,p)=>a+p.sisa,0); ch.innerHTML=`<span class="hc4" title="${esc((P.kondisi||'–')+' · mulai '+(P.start?fDT(parseDT(P.start)):'–')+' · MP '+(P.mp??'–')+' · '+LANES.length+' lini')}"><b>${os.length}</b> PO aktif<i></i>sisa <b>${fCmp(sisa)}</b> pack<i></i><b class="${late?'l':''}">${late}</b> telat</span>`+(A.length?`<button type="button" class="hc-act ${A.some(a=>a.lv==='bad')?'bad':A.some(a=>a.lv==='warn')?'warn':''}" id="hcAct" title="Daftar tindakan">${A.length} tindakan</button>`:''); }
+      else ch.innerHTML=[['PO aktif',os.length],['Sisa',nf.format(os.reduce((a,p)=>a+p.sisa,0))+' pack'],['Terlambat/tertahan',late]].map(x=>`<span class="hc">${x[0]} <b>${x[1]}</b></span>`).join('')
         +`<span class="hc hc-p" title="Parameter simulasi aktif">${esc(P.kondisi||'–')} · mulai <b>${P.start?fDT(parseDT(P.start)):'–'}</b> · MP <b>${P.mp??'–'}</b> · ${LANES.length} lini</span>`
         +(A.length?`<button type="button" class="hc-act ${A.some(a=>a.lv==='bad')?'bad':A.some(a=>a.lv==='warn')?'warn':''}" id="hcAct" title="Daftar tindakan">${A.length} tindakan</button>`:'');
       const hb=$('hcAct'); if(hb) hb.onclick=()=>{ showSec('ringkasan'); setTimeout(()=>{ const ap=$('apList'); if(ap) ap.scrollIntoView({behavior:'smooth',block:'center'}); },60); }; }
@@ -1006,6 +1022,9 @@ function renderHero(){
       <span class="hh-s">Antrean selesai <b>${fDT(s.fin)}</b> · beban <b>${Math.round(SIM.util*100)}%</b> jam shift${mq?` · <b>${nf.format(mq)}</b> pack mockup`:''}</span>
       <span class="hh-c"><span>${esc(ST.params.kondisi)}</span><span>MP ${ST.params.mp}</span><span>Eff ${Math.round(ST.params.eff*100)}%</span><span>Mepet ≤ ${ST.params.mepet} hr</span></span>`; }
   $('hero').innerHTML=tiles.map(([l,v,s2,c],i)=>`<div class="ht ht-${c} kd-click" data-kd="${['ontime','fin','util','sisa'][i]}" role="button" tabindex="0" title="Klik untuk detail"><span class="hl">${l}</span><b>${v}</b><small class="s">${s2}</small></div>`).join('');
+  if(TH4){ const rs=SIM.rows.filter(r=>r.q.sisa>0&&r.end).sort((a,b)=>a.end-b.end); if(rs.length>1){ const t0=Date.now(), t1=rs[rs.length-1].end, N=12, v=[]; let tot=rs.reduce((a,r)=>a+r.q.sisa,0), k2=0;
+      for(let s2=0;s2<=N;s2++){ const tt=t0+(t1-t0)*s2/N; while(k2<rs.length&&rs[k2].end<=tt){ tot-=rs[k2].q.sisa; k2++; } v.push(Math.max(0,tot)); }
+      const h=$('hero').children[3]; if(h){ h.insertAdjacentHTML('beforeend',spkLine(v,'Proyeksi sisa order sampai antrean selesai')); h.classList.add('has-spk'); } } }
 }
 const KIC={gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/>',flow:'<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4l4 6M7 18h4l4-6"/>',alert:'<path d="M12 8v5M12 17h.01"/><path d="M10.3 3.9L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/>',money:'<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>',out:'<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
 function renderKpis(){
@@ -1027,6 +1046,12 @@ function renderKpis(){
     const dm=dummyRows().filter(x=>x.dummy>0), mq=dm.reduce((a,x)=>a+x.dummy,0), mv=dm.reduce((a,x)=>a+x.dummy*(x.r.harga||0),0);
     k.push(['Semi FG mockup',`${nf.format(mq)} <small>pack</small>`,`${dm.length} PO-item · ${fRp(mv)}`,'#ea781e','layers','','dummy']); }
   $('kpis').innerHTML=k.map(([l,v,d,c,ic,dc,go],i)=>`<div class="kpi ${go?'kpi-go':'kd-click'}" ${go?`data-go="${go}"`:`data-kd="${kd[i]}"`} role="button" tabindex="0" title="${go?'Buka halaman':'Klik untuk detail'}" style="--kc:${c}"><span class="kic"><svg viewBox="0 0 24 24">${KIC[ic]}</svg></span><span class="k">${l}</span><span class="v">${v}</span><span class="d ${dc||''}" title="${esc(String(d).replace(/<[^>]+>/g,''))}">${d}</span></div>`).join('');
+  if(TH4){ const tiles=[...$('kpis').children], stv=[ '', '', '', k[3][5]==='up'?'warn':'', k[4]&&/late/.test(k[4][3])?'bad':'', k[5]&&/tunggu/.test(k[5][2])?'warn':'', k[6]&&k[6][5]==='up'?'warn':'', '' ];
+    tiles.forEach((x,i)=>{ if(stv[i]) x.dataset.st=stv[i]; });
+    if(last&&tiles[2]){ const v=[]; for(let i=13;i>=0;i--){ v.push(D.daily[isoDate(last-i*DAY)]||0); } tiles[2].insertAdjacentHTML('beforeend',spkBars(v,'Output harian 14 hari terakhir')); tiles[2].classList.add('has-spk'); }
+    if(tiles[3]){ const w0=(()=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getTime(); })(), W=new Array(8).fill(0);
+      SIM.rows.forEach(r=>{ if(!(r.q.sisa>0&&r.dur>0&&r.start)) return; const i=Math.floor((r.start-w0)/(7*DAY)); if(i>=0&&i<8) W[i]+=r.dur; });
+      tiles[3].insertAdjacentHTML('beforeend',spkBars(W,'Beban jam per minggu, 8 minggu ke depan')); tiles[3].classList.add('has-spk'); } }
   $('kpis').querySelectorAll('[data-go]').forEach(x=>{ const go=()=>{ location.hash='#'+x.dataset.go; showSec(x.dataset.go); }; x.onclick=go; x.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
 }
 function renderLede(diffs){
