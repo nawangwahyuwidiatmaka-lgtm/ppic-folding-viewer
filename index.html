@@ -3862,6 +3862,7 @@ function renderLanes(ACT){ const S={}; LANES.forEach(l=>S[l]={n:0,sisa:0,jam:0,e
 function renderQueue(){
   const bEnd={}; if(BASE) BASE.rows.forEach(r=>bEnd[r.q.po+'|'+r.q.item]=r.end);
   const ed=canEditUI(); const qq=($('qSearch').value||'').trim().toLowerCase().split(/[\s,]+/).filter(Boolean); const ACT=SIM.rows.map((r,i)=>i).filter(i=>SIM.rows[i].q.sisa>0); const VIS=ACT.filter(i=>{ const q=SIM.rows[i].q; return (!Q_LANE||q.lini===Q_LANE)&&(!qq.length||qq.every(w=>(q.item+' '+q.po+' '+(q.program||'')+' '+(q.cust||'')).toLowerCase().includes(w))); }); const hid=SIM.rows.length-VIS.length; renderLanes(ACT);
+  if(!Q_LANE){ const RK={'INLINE':0,'GC TISSUE':1,'GC NON TISSUE':2}; VIS.sort((a,b)=>(RK[SIM.rows[a].q.lini]??9)-(RK[SIM.rows[b].q.lini]??9)||a-b); }
   $('qHid').textContent=(qq.length?`${VIS.length} dari ${ACT.length} item aktif cocok pencarian`:`${VIS.length} item aktif`)+(SIM.rows.length-ACT.length?` · ${SIM.rows.length-ACT.length} selesai/tampungan disembunyikan`:'')+(qq.length&&ed?' · panah hanya memindah di antara hasil pencarian':'');
   // urutan vs waktu: bandingkan mulai baris dengan selesai baris sebelumnya di lini yang sama (urutan antrean)
   const SEQ={}, lastIn={}, noIn={}; ACT.forEach(i=>{ const r=SIM.rows[i], l=r.q.lini; noIn[l]=(noIn[l]||0)+1; const pv=lastIn[l]; if(pv!=null&&r.dur>0){ const p=SIM.rows[pv];
