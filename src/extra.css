@@ -2205,3 +2205,14 @@ html.pres .snav .nb{display:none!important}
 .cek-l{flex:none}.cek-ft{flex-direction:column;align-items:stretch;margin-top:auto;padding-top:6px}.cek-ft .btn{align-self:flex-end}
 .u1t td.u1w{max-width:190px}#kbfTbl td:nth-child(4){max-width:104px}
 .jpm-b .u1t td.mini{max-width:170px}
+/* pemantau jadwal hulu */
+.up-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-soft);color:var(--ink);font-size:13px}
+.up-bar[hidden]{display:none}.up-bar .ub-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--warn);color:#fff;font-weight:700}
+.up-bar .spacer{flex:1}
+.dlg-b.up-m{width:min(1240px,calc(100vw - 24px));max-width:none}
+.up-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.up-kpi>div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:2px}
+.up-kpi span{font-size:12px;color:var(--muted);font-weight:600}.up-kpi b{font-size:17px;color:var(--ink)}.up-kpi small{font-size:11.5px;color:var(--muted)}
+.up-kpi>div.bad{background:var(--late-soft);border-color:transparent}.up-kpi>div.bad b{color:var(--late)}
+.up-act{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.up-act .spacer{flex:1}
+#upTbl td{max-width:220px}

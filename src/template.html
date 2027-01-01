@@ -56,6 +56,7 @@ html,body{margin:0;padding:0}
   </div></section>
 </div>
   <div id="banner"></div>
+  <div id="upBar" class="up-bar" hidden></div>
   <div class="layout">
     <aside class="rail" aria-label="Parameter simulasi">
       <div class="rail-head"><h2>Parameter simulasi</h2><span class="xl" id="chgCount">Sesuai Sheet</span><button type="button" class="rail-x" id="railX" aria-label="Tutup panel parameter" title="Tutup panel (tampilan lebih lebar)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>
@@ -407,6 +408,12 @@ html,body{margin:0;padding:0}
   </div>
   <div class="mini" id="leInfo" style="margin-top:8px"></div>
   <div class="row"><button type="button" class="btn sm le-del" id="leDel">Hapus input ini</button><span style="flex:1"></span><button type="button" class="btn sec" id="leNo">Batal</button><button type="button" class="btn pri" id="leYes">Simpan perubahan</button></div>
+</div></div>
+<div class="dlg" id="upDlg" hidden><div class="dlg-b up-m" role="dialog" aria-modal="true" aria-labelledby="upT">
+  <div class="oi-mh"><div><h3 id="upT">Jadwal hulu berubah</h3><div class="mini" id="upSub"></div></div><button type="button" class="mv" id="upX" aria-label="Tutup">×</button></div>
+  <div class="up-kpi" id="upKpi"></div>
+  <div class="oi-tw"><table id="upTbl" class="u1t"></table></div>
+  <div class="row up-act"><span class="mini" id="upNote"></span><span class="spacer"></span><button type="button" class="btn" id="upLater">Nanti</button><button type="button" class="btn" id="upGantt">Lihat di Gantt</button><button type="button" class="btn pri" id="upOk">Terapkan jadwal baru</button></div>
 </div></div>
 <div class="dlg" id="isDlg" hidden><div class="dlg-b is-m" role="dialog" aria-modal="true" aria-labelledby="isT">
   <div class="oi-mh"><div><h3 id="isT"></h3><div class="mini" id="isSub"></div></div><button type="button" class="mv" id="isX" aria-label="Tutup">×</button></div>
@@ -2735,7 +2742,7 @@ async function load(){
   if(ROLE==='owner'&&MCP){
     let err=null;
     for(let attempt=0;attempt<2;attempt++){
-      try{ const d=await readAll(); LIVE=true; MODE='live'; setBanner(); setData(d); await publishPublic(); startQueueWatch(); startSync(); return; }
+      try{ const d=await readAll(); LIVE=true; MODE='live'; setBanner(); setData(d); UP_AT=Date.now(); await publishPublic(); startQueueWatch(); startSync(); startUpWatch(); return; }
       catch(e){ err=e; if(!(e&&e.retryable)||attempt) break; await new Promise(r=>setTimeout(r,(e.retryAfterMs||1200)+Math.random()*600)); }
     }
     LIVE=false; const [t,x]=errText(err); window.__ownerErr=[t,x];
@@ -2838,9 +2845,52 @@ function applyRole(){
 const BEAT_MS=60000, REFRESH_MS=10*60000; let SYNC=null, LAST_REFRESH=Date.now(), BEAT_AT=null, BEAT_UNSUB=null;
 function dirty(){ try{ return diffInfo().length>0||OUT.some(o=>o.item||o.qty)||ORD.some(o=>o.item||o.qty)||!!($('oPO')&&$('oPO').value.trim()); }catch(e){ return true; } }
 async function beat(){ if(!DB||ROLE!=='owner'||!LIVE) return; try{ await DB.doc('public/heartbeat').set({at:Date.now()}); }catch(e){} }
+
+/* ===================== PEMANTAU JADWAL HULU (Sheeter / PH) ===================== */
+const UP_MS=3*60000; let UP_AT=Date.now(), UP_BUSY=false, UP_PEND=null, UP_TMR=null;
+function upDiff(o,n){ const out=[], O=o||{}, tol=5*60000, S=ST||ORIG; if(!S) return out;
+  S.queue.forEach(q=>{ if(!(q.sisa>0)) return; const k=q.po+'|'+q.item, a=alurOf(q,S.alur);
+    [['Sheeter','sh'],['PH','ph']].forEach(([src,f])=>{ if(a.src!==src&&!(a.src==='PH'&&f==='sh')) return; const x=(O[f]||{})[k], y=(n[f]||{})[k];
+      const ch=(!x)!==(!y)||(x&&y&&(Math.abs((x.s||0)-(y.s||0))>tol||Math.abs((x.e||0)-(y.e||0))>tol)); if(ch) out.push({k,q,src,f,rel:a.src===src,o:x||null,n:y||null}); }); });
+  return out; }
+function upImpact(u){ const old=D.up, before={}; SIM.rows.forEach(r=>before[r.q.po+'|'+r.q.item]=r); let S2=null;
+  try{ D.up=u; S2=simulate(withMaster(ST)); }catch(e){ S2=null; } finally{ D.up=old; } const imp={};
+  if(S2) S2.rows.forEach(r=>{ const k=r.q.po+'|'+r.q.item, b=before[k]; if(!b||!(r.q.sisa>0)) return; if(Math.abs(r.start-b.start)>5*60000||Math.abs(r.end-b.end)>5*60000||r.status!==b.status) imp[k]={b,a:r}; });
+  return {imp,S2}; }
+async function upWatch(manual){ if(ROLE!=='owner'||!LIVE||!D||!SIM||UP_BUSY) return; UP_BUSY=true;
+  try{ const u=await readUpstream(D.up,(ST.holidays||[]).map(h=>h.date)); UP_AT=Date.now(); if(u.err&&u.err.sh&&!Object.keys(u.sh).length){ if(manual) toast(u.err.sh,true); return; }
+    const ch=upDiff(D.up,u); if(!ch.length){ if(manual) toast('Jadwal Sheeter / PH tidak berubah sejak terakhir dibaca.'); return; }
+    const {imp,S2}=upImpact(u); UP_PEND={u,ch,imp,S2,at:Date.now()}; upShow(); }
+  catch(e){ if(manual) toast('Jadwal hulu tidak terbaca: '+((e&&e.message)||e),true); }
+  finally{ UP_BUSY=false; } }
+function upRows(P){ const rows=[]; const seen=new Set();
+  P.ch.forEach(c=>{ if(seen.has(c.k)&&!c.rel) return; seen.add(c.k); const im=P.imp[c.k]; rows.push({c,im}); });
+  Object.keys(P.imp).forEach(k=>{ if(!seen.has(k)){ seen.add(k); rows.push({c:null,im:P.imp[k],k}); } });
+  return rows; }
+function upShow(){ const P=UP_PEND; if(!P) return; const rows=upRows(P), nImp=Object.keys(P.imp).length, lateA=Object.values(P.imp).filter(x=>x.a.status==='Terlambat'&&x.b.status!=='Terlambat').length, lateF=Object.values(P.imp).filter(x=>x.b.status==='Terlambat'&&x.a.status!=='Terlambat').length;
+  const bar=$('upBar'); bar.innerHTML=`<span class="ub-ic">⟳</span><b>Jadwal Sheeter / PH berubah</b><span>${P.ch.length} PO·item hulu bergeser · ${nImp} jadwal folding ikut menyesuaikan${lateA?` · <b class="neg">${lateA} jadi telat</b>`:''}</span><span class="spacer"></span><button type="button" class="btn sm pri" id="ubOpen">Tinjau &amp; terapkan</button>`; bar.hidden=false; $('ubOpen').onclick=upOpen;
+  if(!$('upDlg').hidden||!document.hidden) upOpen(); }
+function upOpen(){ const P=UP_PEND; if(!P) return; const rows=upRows(P), f=t=>t?fDS(t):'–', imps=Object.values(P.imp);
+  const lateA=imps.filter(x=>x.a.status==='Terlambat'&&x.b.status!=='Terlambat').length, lateF=imps.filter(x=>x.b.status==='Terlambat'&&x.a.status!=='Terlambat').length;
+  const fin0=Math.max(0,...SIM.rows.filter(r=>r.q.sisa>0).map(r=>r.end)), fin1=P.S2?Math.max(0,...P.S2.rows.filter(r=>r.q.sisa>0).map(r=>r.end)):fin0;
+  $('upSub').textContent=`Dibaca ${fDT(P.at)} dari Google Sheet Master Sheeter / Master PH. Jadwal folding mengikuti hulu: mulai ≥ mulai hulu + jeda, selesai ≥ selesai hulu + jeda.`;
+  $('upKpi').innerHTML=`<div><span>PO·item hulu bergeser</span><b>${P.ch.length}</b></div><div><span>Jadwal folding berubah</span><b>${imps.length}</b></div><div><span>Folding selesai</span><b>${fDS(fin1)}</b><small>${Math.abs(fin1-fin0)<60000?'sama':((fin1>fin0?'+':'−')+fH(Math.abs(fin1-fin0)/HOUR))} vs sekarang</small></div><div class="${lateA?'bad':''}"><span>Status berubah</span><b>${lateA?lateA+' jadi telat':lateF?lateF+' tidak telat lagi':'tidak ada'}</b></div>`;
+  $('upTbl').innerHTML=`<thead><tr><th>Item</th><th>PO</th><th>Hulu</th><th>Selesai hulu (lama → baru)</th><th>Mulai folding (lama → baru)</th><th>Selesai folding (lama → baru)</th><th>Status</th></tr></thead><tbody>`+rows.slice(0,200).map(({c,im,k})=>{ const q=c?c.q:im.a.q, pgm=(q.program||'').replace(/^D53\s*/,''), st=im?im.a.status:'';
+    const sw=im?(im.a.sw||null):null, stx=!im?'<span class="mini">tidak berdampak</span>':st==='Terlambat'?`<span class="pill late">Terlambat · SW ${sw?fD(sw):'–'}</span>`:st==='Mepet'?`<span class="pill warn">Mepet · SW ${sw?fD(sw):'–'}</span>`:`<span class="pill ok">${esc(st||'Aman')}</span>`;
+    return `<tr class="${im&&st==='Terlambat'?'late':''}">${u1(`<b class="num">${esc(q.item)}</b> <span class="mini">${esc(pgm)}</span>`,'u1w',q.item+' · '+pgm)}${u1(`<span class="num">${esc(q.po)}</span>`)}${u1(c?esc(c.src)+(c.rel?'':' <span class="mini">(via PH)</span>'):'<span class="mini">antrean</span>')}${u1(c?`${c.o?f(c.o.e):'belum terjadwal'} → <b>${c.n?f(c.n.e):'tidak ada lagi'}</b>`:'–','num',c?`Hulu lama ${c.o?f(c.o.s)+' → '+f(c.o.e):'–'} · baru ${c.n?f(c.n.s)+' → '+f(c.n.e):'–'}`:'')}${u1(im?`${f(im.b.start)} → <b>${f(im.a.start)}</b>`:'–','num')}${u1(im?`${f(im.b.end)} → <b>${f(im.a.end)}</b>`:'–','num')}${u1(stx,'',st)}</tr>`; }).join('')+'</tbody>';
+  $('upNote').textContent='Terapkan = simulasi folding memakai jadwal hulu terbaru, antrean diurutkan ulang menurut jadwal mulai, lalu urutan baru disimpan ke Sheet seperti biasa.';
+  $('upDlg').hidden=false; $('upOk').focus(); }
+function upApply(){ const P=UP_PEND; if(!P) return; D.up=P.u; UP_PEND=null; $('upDlg').hidden=true; $('upBar').hidden=true; AL_STALE=GC_STALE=true;
+  try{ localStorage.setItem('pcbf_uplog',JSON.stringify([{at:P.at,n:P.ch.length,imp:Object.keys(P.imp).length,items:P.ch.slice(0,12).map(c=>c.q.item.slice(-4))}].concat(JSON.parse(localStorage.getItem('pcbf_uplog')||'[]')).slice(0,20))); }catch(e){}
+  update(); toast(`Jadwal hulu terbaru diterapkan: ${Object.keys(P.imp).length} jadwal folding disesuaikan ✓`); try{ publishPublic(); }catch(e){} }
+$('upOk').onclick=upApply; $('upX').onclick=$('upLater').onclick=()=>{ $('upDlg').hidden=true; };
+$('upGantt').onclick=()=>{ $('upDlg').hidden=true; location.hash='#gantt'; showSec('gantt'); };
+function startUpWatch(){ if(UP_TMR) return; UP_TMR=setInterval(()=>{ if(!document.hidden&&Date.now()-UP_AT>=UP_MS) upWatch(false); },30000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-UP_AT>=60000) upWatch(false); }); window.addEventListener('focus',()=>{ if(Date.now()-UP_AT>=60000) upWatch(false); }); }
+
 async function softRefresh(){
   if(ROLE!=='owner'||!LIVE||QBUSY||dirty()||!$('busy').hidden) return;
-  try{ const d=await readAll(); if(dirty()) return; setData(d); await publishPublic(); LAST_REFRESH=Date.now(); }catch(e){ /* dicoba lagi di putaran berikutnya */ }
+  try{ const d=await readAll(); if(dirty()) return; setData(d); UP_AT=Date.now(); UP_PEND=null; $('upBar').hidden=true; await publishPublic(); LAST_REFRESH=Date.now(); }catch(e){ /* dicoba lagi di putaran berikutnya */ }
 }
 function startSync(){
   if(SYNC) return; beat();
